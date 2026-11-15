@@ -1,3 +1,4 @@
+
 {
   "/api/requests": {
     "target": "http://localhost:8080",
@@ -5,6 +6,11 @@
     "changeOrigin": true
   },
   "/api/offers": {
+    "target": "http://localhost:8081",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/interventions": {
     "target": "http://localhost:8081",
     "secure": false,
     "changeOrigin": true

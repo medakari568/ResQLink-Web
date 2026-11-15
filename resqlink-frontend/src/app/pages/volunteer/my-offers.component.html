@@ -55,6 +55,85 @@
                 </button>
               }
             </div>
+
+            @if (o.status === 'ACCEPTED') {
+              <div class="intervention-section">
+                <div class="intervention-heading">
+                  <h3>Intervention progress</h3>
+                  @if (row.intervention; as intervention) {
+                    <app-status-badge [value]="intervention.status" />
+                  }
+                </div>
+
+                @if (row.intervention; as intervention) {
+                  <ol class="progress-track"
+                      [class.progress-started]="intervention.status !== 'PENDING'"
+                      [class.progress-completed]="intervention.status === 'COMPLETED'">
+
+                    <li class="progress-step"
+                        [class.is-current]="intervention.status === 'PENDING'"
+                        [class.is-done]="intervention.status !== 'PENDING'">
+                      <span class="step-marker"></span>
+                      <span class="step-title">Ready</span>
+                      <span class="step-detail">Offer accepted</span>
+                    </li>
+
+                    <li class="progress-step"
+                        [class.is-current]="intervention.status === 'IN_PROGRESS'"
+                        [class.is-done]="intervention.status === 'COMPLETED'">
+                      <span class="step-marker"></span>
+                      <span class="step-title">In progress</span>
+                      @if (intervention.startedAt) {
+                        <span class="step-detail">
+                          {{ intervention.startedAt | date: 'd MMM y, HH:mm' }}
+                        </span>
+                      } @else {
+                        <span class="step-detail">Not started</span>
+                      }
+                    </li>
+
+                    <li class="progress-step"
+                        [class.is-current]="intervention.status === 'COMPLETED'"
+                        [class.is-done]="intervention.status === 'COMPLETED'">
+                      <span class="step-marker"></span>
+                      <span class="step-title">Completed</span>
+                      @if (intervention.completedAt) {
+                        <span class="step-detail">
+                          {{ intervention.completedAt | date: 'd MMM y, HH:mm' }}
+                        </span>
+                      } @else {
+                        <span class="step-detail">Awaiting completion</span>
+                      }
+                    </li>
+                  </ol>
+
+                  <div class="intervention-actions">
+                    @if (intervention.status === 'PENDING') {
+                      <p class="muted">You can start the intervention when you're ready.</p>
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        [disabled]="updatingIntervention() === intervention.id"
+                        (click)="updateInterventionStatus(row, 'IN_PROGRESS')">
+                        {{ updatingIntervention() === intervention.id ? 'Updating...' : 'Start intervention' }}
+                      </button>
+                    }
+
+                    @if (intervention.status === 'IN_PROGRESS') {
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        [disabled]="updatingIntervention() === intervention.id"
+                        (click)="updateInterventionStatus(row, 'COMPLETED')">
+                        {{ updatingIntervention() === intervention.id ? 'Updating...' : 'Mark as completed' }}
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <p class="muted">No intervention record was found for this accepted offer.</p>
+                }
+              </div>
+            }
           }
         </li>
       }

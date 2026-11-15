@@ -1,21 +1,170 @@
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
-.item { display: flex; align-items: flex-start; gap: 1rem; padding: 1.15rem 1.3rem; flex-wrap: wrap; }
-.body { flex: 1; min-width: 220px; display: grid; gap: .1rem; }
-.body p { margin: .4rem 0 0; }
-.title { font: 700 1.15rem var(--font-display); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
-.title:hover { color: var(--teal); text-decoration: underline; }
-.banner { margin-bottom: 1rem; align-items: center; justify-content: space-between; }
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .9rem;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.15rem 1.3rem;
+  flex-wrap: wrap;
+}
+
+.body {
+  flex: 1;
+  min-width: 220px;
+  display: grid;
+  gap: .1rem;
+}
+
+.body p {
+  margin: .4rem 0 0;
+}
+
+.title {
+  font: 700 1.15rem var(--font-display);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.title:hover {
+  color: var(--teal);
+  text-decoration: underline;
+}
+
+.banner {
+  margin-bottom: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .offer-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: .75rem;
   margin-left: auto;
   flex-wrap: wrap;
 }
+
+/* Intervention progress */
+
+.intervention-section {
+  flex: 0 0 100%;
+  width: 100%;
+  border-top: 1px solid var(--line, #e2e8f0);
+  margin-top: .35rem;
+  padding-top: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.intervention-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.intervention-heading h3 {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.progress-track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.progress-step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  padding: 1.15rem .75rem 0 0;
+  border-top: 2px solid var(--line, #e2e8f0);
+  color: var(--muted, #64748b);
+}
+
+.progress-step:not(:last-child) {
+  margin-right: .5rem;
+}
+
+.step-marker {
+  position: absolute;
+  top: -.4rem;
+  left: 0;
+  width: .7rem;
+  height: .7rem;
+  border-radius: 50%;
+  background: var(--line, #cbd5e1);
+  border: 2px solid white;
+}
+
+.progress-step.is-done,
+.progress-step.is-current {
+  border-top-color: var(--teal);
+  color: var(--ink);
+}
+
+.progress-step.is-done .step-marker,
+.progress-step.is-current .step-marker {
+  background: var(--teal);
+}
+
+.step-title {
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.step-detail {
+  font-size: .75rem;
+  color: var(--muted, #64748b);
+}
+
+.intervention-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.intervention-actions p {
+  margin: 0;
+}
+
 @media (max-width: 520px) {
   .offer-actions {
     width: 100%;
     margin-left: 0;
     justify-content: flex-start;
+  }
+
+  .intervention-heading {
+    align-items: flex-start;
+  }
+
+  .progress-step {
+    padding-right: .25rem;
+  }
+
+  .step-title {
+    font-size: .78rem;
+  }
+
+  .step-detail {
+    font-size: .68rem;
+    overflow-wrap: anywhere;
   }
 }

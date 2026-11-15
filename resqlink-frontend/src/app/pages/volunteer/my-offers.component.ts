@@ -3,10 +3,19 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
-import { AssistanceRequest, VolunteerOffer } from '../../core/models';
+
+import {
+  AssistanceRequest,
+  VolunteerOffer,
+  Intervention,
+  InterventionStatus
+} from '../../core/models';
+
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
+import { InterventionApi } from '../../core/intervention.service';
 import { SessionService } from '../../core/session.service';
+
 import { CardSkeletonsComponent } from '../../shared/card-skeleton.component';
 import { CategoryIconComponent } from '../../shared/category-icon.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -17,6 +26,7 @@ interface OfferRow {
   requestId: string;
   request: AssistanceRequest | null;
   offer: VolunteerOffer | null;
+  intervention: Intervention | null;
 }
 
 @Component({
@@ -36,12 +46,14 @@ interface OfferRow {
 export class MyOffersComponent implements OnInit {
   private readonly requests = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
+  private readonly interventionApi = inject(InterventionApi);
   private readonly session = inject(SessionService);
 
   readonly loading = signal(true);
   readonly rows = signal<OfferRow[]>([]);
   readonly partial = signal(false);
   readonly withdrawing = signal<string | null>(null);
+  readonly updatingIntervention = signal<string | null>(null);
 
   ngOnInit(): void {
     this.load();
@@ -58,34 +70,78 @@ export class MyOffersComponent implements OnInit {
     }
 
     this.loading.set(true);
+
     const requestIds = [...new Set(stored.map(o => o.requestId))];
+    const volunteerName = this.session.volunteerName().trim();
+
     let failed = false;
 
-    const guard = <T>(v: T | null) => {
-      if (v === null) failed = true;
-      return v;
+    const guard = <T>(value: T | null): T | null => {
+      if (value === null) {
+        failed = true;
+      }
+      return value;
     };
 
-    forkJoin(requestIds.map(id => forkJoin({
-      id: of(id),
-      request: this.requests.getById(id).pipe(catchError(() => of(null))),
-      offers: this.offerApi.getByRequest(id).pipe(catchError(() => of(null)))
-    }))).subscribe(results => {
+    forkJoin(
+      requestIds.map(id =>
+        forkJoin({
+          id: of(id),
+          request: this.requests.getById(id).pipe(
+            catchError(() => of(null))
+          ),
+          offers: this.offerApi.getByRequest(id).pipe(
+            catchError(() => of(null))
+          )
+        })
+      )
+    ).subscribe(results => {
       const byId = new Map(results.map(r => [r.id, r]));
 
-      this.rows.set(stored.map(s => {
-        const r = byId.get(s.requestId);
+      const baseRows: OfferRow[] = stored.map(s => {
+        const result = byId.get(s.requestId);
 
         return {
           offerId: s.offerId,
           requestId: s.requestId,
-          request: guard(r?.request ?? null),
-          offer: r?.offers?.find(o => o.id === s.offerId) ?? null
+          request: guard(result?.request ?? null),
+          offer: result?.offers?.find(o => o.id === s.offerId) ?? null,
+          intervention: null
         };
-      }));
+      });
 
-      this.partial.set(failed);
-      this.loading.set(false);
+      if (!volunteerName) {
+        this.rows.set(baseRows);
+        this.partial.set(true);
+        this.loading.set(false);
+        return;
+      }
+
+      this.interventionApi.getByVolunteer(volunteerName)
+        .pipe(
+          catchError(() => {
+            failed = true;
+            return of([]);
+          })
+        )
+        .subscribe(interventions => {
+          const interventionByOfferId = new Map(
+            interventions.map(intervention => [
+              intervention.offerId,
+              intervention
+            ])
+          );
+
+          this.rows.set(
+            baseRows.map(row => ({
+              ...row,
+              intervention: interventionByOfferId.get(row.offerId) ?? null
+            }))
+          );
+
+          this.partial.set(failed);
+          this.loading.set(false);
+        });
     });
   }
 
@@ -110,6 +166,36 @@ export class MyOffersComponent implements OnInit {
       },
       error: () => {
         this.withdrawing.set(null);
+      }
+    });
+  }
+
+  updateInterventionStatus(
+    row: OfferRow,
+    status: InterventionStatus
+  ): void {
+    if (!row.intervention || this.updatingIntervention()) {
+      return;
+    }
+
+    const interventionId = row.intervention.id;
+
+    this.updatingIntervention.set(interventionId);
+
+    this.interventionApi.updateStatus(interventionId, status).subscribe({
+      next: updatedIntervention => {
+        this.rows.update(rows =>
+          rows.map(item =>
+            item.offerId === row.offerId
+              ? { ...item, intervention: updatedIntervention }
+              : item
+          )
+        );
+
+        this.updatingIntervention.set(null);
+      },
+      error: () => {
+        this.updatingIntervention.set(null);
       }
     });
   }

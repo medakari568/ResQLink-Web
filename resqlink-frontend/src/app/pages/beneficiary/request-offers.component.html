@@ -29,11 +29,96 @@
       <section aria-labelledby="offers-title" class="offers">
         <h2 id="offers-title">Volunteer offers</h2>
 
-        @if (accepted(); as a) {
-          <div class="notice notice-info chosen">
-            <p><strong>{{ a.volunteerName }}</strong> is the volunteer for this request. The other offers were closed.</p>
-          </div>
-        } @else if (r.status === 'CANCELLED') {
+        
+@if (accepted(); as a) {
+  <div class="notice notice-info chosen">
+    <p>
+      <strong>{{ a.volunteerName }}</strong>
+      is the volunteer for this request. The other offers were closed.
+    </p>
+  </div>
+
+  
+<div class="intervention-tracking">
+  <div class="intervention-heading">
+    <h3>Intervention progress</h3>
+    @if (intervention()) {
+      <app-status-badge [value]="intervention()!.status" />
+    }
+  </div>
+
+  @if (interventionLoading()) {
+    <p class="muted">Loading intervention progress...</p>
+  } @else if (interventionError()) {
+    <div class="notice notice-error" role="alert">
+      <p>{{ interventionError() }}</p>
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        (click)="loadIntervention()">
+        Retry
+      </button>
+    </div>
+  } @else if (intervention()) {
+    @let progress = intervention()!;
+
+    <ol class="progress-track"
+        [class.progress-started]="progress.status !== 'PENDING'"
+        [class.progress-completed]="progress.status === 'COMPLETED'">
+
+      <li class="progress-step"
+          [class.is-current]="progress.status === 'PENDING'"
+          [class.is-done]="progress.status !== 'PENDING'">
+        <span class="step-marker"></span>
+        <span class="step-title">Created</span>
+        <span class="step-detail">
+          {{ progress.createdAt | date: 'd MMM y, HH:mm' }}
+        </span>
+      </li>
+
+      <li class="progress-step"
+          [class.is-current]="progress.status === 'IN_PROGRESS'"
+          [class.is-done]="progress.status === 'COMPLETED'">
+        <span class="step-marker"></span>
+        <span class="step-title">Started</span>
+        <span class="step-detail">
+          @if (progress.startedAt) {
+            {{ progress.startedAt | date: 'd MMM y, HH:mm' }}
+          } @else {
+            Not started
+          }
+        </span>
+      </li>
+
+      <li class="progress-step"
+          [class.is-current]="progress.status === 'COMPLETED'"
+          [class.is-done]="progress.status === 'COMPLETED'">
+        <span class="step-marker"></span>
+        <span class="step-title">Completed</span>
+        <span class="step-detail">
+          @if (progress.completedAt) {
+            {{ progress.completedAt | date: 'd MMM y, HH:mm' }}
+          } @else {
+            Awaiting completion
+          }
+        </span>
+      </li>
+    </ol>
+  } @else {
+    <p class="muted">
+      No intervention record is available for this accepted offer yet.
+    </p>
+    <button
+      type="button"
+      class="btn btn-outline btn-sm"
+      (click)="loadIntervention()">
+      Refresh progress
+    </button>
+  }
+</div>
+
+}
+ @else if (r.status === 'CANCELLED') {
           <div class="notice"><p>This request was cancelled, so it no longer receives offers.</p></div>
         }
 

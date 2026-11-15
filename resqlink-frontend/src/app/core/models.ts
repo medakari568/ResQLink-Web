@@ -93,3 +93,19 @@ export const OFFER_STATUS_LABEL: Record<OfferStatus, string> = {
   REJECTED: 'Rejected',
   WITHDRAWN: 'Withdrawn'
 };
+
+export type InterventionStatus =
+  | 'PENDING'
+  | 'IN_PROGRESS'
+  | 'COMPLETED';
+
+export interface Intervention {
+  id: string;
+  requestId: string;
+  offerId: string;
+  volunteerName: string;
+  status: InterventionStatus;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+}
