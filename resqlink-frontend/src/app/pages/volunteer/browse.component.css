@@ -1,0 +1,11 @@
+.filters { padding: 1.25rem 1.4rem .4rem; margin-bottom: 1.75rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.chip { min-height: 40px; padding: .45rem 1.05rem; border-radius: 999px; border: 1.5px solid #b9cad2; background: #fff; color: var(--ink);
+  font: 600 .95rem var(--font-body); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.chip:hover { border-color: var(--ink); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.fields { display: grid; grid-template-columns: 1fr 220px auto; gap: 0 1.25rem; align-items: end; }
+.clear { margin-bottom: 1.25rem; min-height: 48px; }
+.count { margin: 0 0 .75rem; font-weight: 600; }
+.retry { margin-left: auto; }
+@media (max-width: 760px) { .fields { grid-template-columns: 1fr; } .clear { justify-self: start; margin-top: -.5rem; } }

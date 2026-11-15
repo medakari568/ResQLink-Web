@@ -1,0 +1,91 @@
+<div class="container page">
+  <a class="back" routerLink="/beneficiary/requests">My requests</a>
+
+  @if (loading()) {
+    <div class="card card-pad" aria-busy="true">
+      <div class="skeleton s1"></div><div class="skeleton s2"></div><div class="skeleton s3"></div>
+    </div>
+  } @else if (error()) {
+    <div class="notice notice-error" role="alert">
+      <div>
+        <p><strong>This request could not be loaded.</strong></p>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm retry" (click)="load()">Retry</button>
+    </div>
+  } @else if (request()) {
+    @let r = request()!;
+    <div class="layout">
+      <div class="stack">
+        <app-request-summary [request]="r" />
+        @if (isOpen()) {
+          <div class="row">
+            <a [routerLink]="['/beneficiary/requests', r.id, 'edit']" class="btn btn-outline btn-sm">Edit request</a>
+            <button type="button" class="btn btn-ghost is-danger btn-sm" (click)="confirmCancel.set(true)">Cancel request</button>
+          </div>
+        }
+      </div>
+
+      <section aria-labelledby="offers-title" class="offers">
+        <h2 id="offers-title">Volunteer offers</h2>
+
+        @if (accepted(); as a) {
+          <div class="notice notice-info chosen">
+            <p><strong>{{ a.volunteerName }}</strong> is the volunteer for this request. The other offers were closed.</p>
+          </div>
+        } @else if (r.status === 'CANCELLED') {
+          <div class="notice"><p>This request was cancelled, so it no longer receives offers.</p></div>
+        }
+
+        @if (offersError()) {
+          <div class="notice notice-error" role="alert">
+            <div>
+              <p><strong>Offers could not be loaded.</strong></p>
+              <p>{{ offersError() }}</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm retry" (click)="load()">Retry</button>
+          </div>
+        } @else if (sortedOffers().length === 0) {
+          <app-empty-state title="No offer yet" text="Volunteers can see your request. Offers will appear here as soon as someone offers to help." />
+        } @else {
+          <ul class="list">
+            @for (o of sortedOffers(); track o.id) {
+              <li class="card offer" [class.is-accepted]="o.status === 'ACCEPTED'">
+                <span class="avatar" aria-hidden="true">{{ initial(o.volunteerName) }}</span>
+                <div class="who">
+                  <strong>{{ o.volunteerName || 'Anonymous volunteer' }}</strong>
+                  <span class="muted">Offered {{ o.offeredAt | date: 'medium' }}</span>
+                </div>
+                <app-status-badge [value]="o.status" />
+                @if (isOpen() && o.status === 'PENDING') {
+                  <button type="button" class="btn btn-primary btn-sm choose" (click)="toChoose.set(o)">Choose this volunteer</button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="!!toChoose()"
+  title="Choose this volunteer?"
+  [text]="(toChoose()?.volunteerName ?? 'This volunteer') + ' will be assigned to your request and the other offers will be closed. You cannot change this afterwards.'"
+  confirmLabel="Choose volunteer"
+  cancelLabel="Not yet"
+  [busy]="choosing()"
+  (confirmed)="choose()"
+  (cancelled)="toChoose.set(null)" />
+
+<app-confirm-dialog
+  [open]="confirmCancel()"
+  title="Cancel this request?"
+  text="Volunteers will no longer see it. This cannot be undone."
+  confirmLabel="Cancel request"
+  cancelLabel="Keep request"
+  [danger]="true"
+  [busy]="cancelling()"
+  (confirmed)="cancelRequest()"
+  (cancelled)="confirmCancel.set(false)" />

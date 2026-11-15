@@ -1,0 +1,64 @@
+<div class="container page">
+  <a class="back" routerLink="/volunteer/requests">All requests</a>
+
+  @if (loading()) {
+    <div class="card card-pad" aria-busy="true">
+      <div class="skeleton s1"></div><div class="skeleton s2"></div><div class="skeleton s3"></div>
+    </div>
+  } @else if (error()) {
+    <div class="notice notice-error" role="alert">
+      <div>
+        <p><strong>This request could not be loaded.</strong></p>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm retry" (click)="load()">Retry</button>
+    </div>
+  } @else if (request()) {
+    @let r = request()!;
+    <div class="layout">
+      <app-request-summary [request]="r" />
+
+      <aside class="card panel" aria-labelledby="offer-title">
+        @if (myOffer(); as mine) {
+          <h2 id="offer-title">Your offer</h2>
+          <div class="sent">
+            <app-status-badge [value]="mine.status" />
+            <p>
+              @switch (mine.status) {
+                @case ('PENDING') { The beneficiary will review the offers and choose a volunteer. }
+                @case ('ACCEPTED') { You were chosen for this request. Thank you for helping. }
+                @case ('REJECTED') { Another volunteer was chosen for this request. }
+              }
+            </p>
+          </div>
+          <a routerLink="/volunteer/offers" class="btn btn-outline btn-block">See all my offers</a>
+        } @else if (r.status !== 'OPEN') {
+          <h2 id="offer-title">Offers are closed</h2>
+          <p class="muted">
+            {{ r.status === 'ASSIGNED' ? 'A volunteer has already been chosen for this request.' : 'This request was cancelled.' }}
+          </p>
+          <a routerLink="/volunteer/requests" class="btn btn-primary btn-block">Browse other requests</a>
+        } @else {
+          <h2 id="offer-title">Offer your help</h2>
+          <p class="muted">
+            {{ offers().length === 0 ? 'No volunteer has offered yet. You could be the first.'
+              : offers().length === 1 ? '1 volunteer has offered so far.' : offers().length + ' volunteers have offered so far.' }}
+          </p>
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div class="field">
+              <label for="vname">Your name</label>
+              <input id="vname" class="input" formControlName="volunteerName" maxlength="100" autocomplete="name"
+                     [class.invalid]="nameInvalid || nameTaken()" placeholder="How the beneficiary will see you">
+              @if (nameInvalid) { <span class="field-error">Enter your name.</span> }
+              @else if (nameTaken()) { <span class="field-error">A volunteer with this name already offered. Use a different name.</span> }
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" [disabled]="sending()">
+              @if (sending()) { <span class="spinner"></span> }
+              Offer help
+            </button>
+          </form>
+        }
+      </aside>
+    </div>
+  }
+</div>

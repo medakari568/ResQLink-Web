@@ -1,0 +1,17 @@
+.back { display: inline-block; margin-bottom: 1rem; font-weight: 600; text-decoration: none; }
+.back::before { content: '‹ '; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.offers h2 { font-size: 1.5rem; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.offer { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: 1rem 1.15rem; }
+.offer.is-accepted { border-color: #8fd0b4; background: #f2fbf7; }
+.avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--teal-tint); color: var(--teal-dark); font: 800 1.15rem var(--font-display); }
+.who { display: grid; flex: 1; min-width: 150px; line-height: 1.35; }
+.who span { font-size: .85rem; }
+.choose { flex-basis: 100%; }
+.chosen { margin-bottom: 1rem; }
+.retry { margin-left: auto; }
+.s1 { height: 28px; width: 60%; margin-bottom: 1rem; } .s2 { height: 110px; margin-bottom: 1rem; } .s3 { height: 28px; width: 40%; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+@media (min-width: 480px) { .choose { flex-basis: auto; } }

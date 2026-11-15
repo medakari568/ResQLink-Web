@@ -1,0 +1,42 @@
+:host { display: flex; flex-direction: column; min-height: 100vh; }
+main { flex: 1; }
+
+.skip { position: absolute; left: -999px; top: 0; z-index: 200; background: var(--ink); color: #fff; padding: .6rem 1rem; border-radius: 0 0 10px 0; }
+.skip:focus { left: 0; }
+
+.site-header { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 68px; }
+
+.brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--ink);
+  font: 800 1.45rem/1 var(--font-display); letter-spacing: -0.03em; }
+
+.right { display: flex; align-items: center; gap: .75rem; }
+.primary { display: flex; align-items: center; gap: .35rem; }
+.primary a:not(.btn) { padding: .55rem .95rem; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.primary a:not(.btn):hover { background: var(--teal-tint); }
+.primary a:not(.btn).active { background: var(--ink); color: #fff; }
+.primary .btn { margin-left: .5rem; }
+
+.burger { display: none; width: 46px; height: 46px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer;
+  flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.burger span { width: 20px; height: 2px; background: var(--ink); border-radius: 2px; }
+
+.subnav { background: var(--ink); }
+.tabs { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+.tabs a { padding: .8rem 1.1rem; color: #bcd0d9; text-decoration: none; font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
+.tabs a:hover { color: #fff; }
+.tabs a.active { color: #fff; border-bottom-color: var(--sun); }
+
+.site-footer { background: var(--ink); color: #bcd0d9; padding: 2.5rem 0; margin-top: auto; }
+.foot p { margin: .35rem 0 0; }
+.foot .small { font-size: .88rem; opacity: .8; }
+.brand-line { display: flex; align-items: center; gap: .6rem; color: #fff; font-family: var(--font-display); font-size: 1.2rem; }
+
+@media (max-width: 760px) {
+  .burger { display: inline-flex; }
+  .primary { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch;
+    padding: 1rem 1.25rem 1.25rem; background: #fff; border-bottom: 1px solid var(--line); box-shadow: var(--shadow-md); }
+  .primary.open { display: flex; }
+  .primary a:not(.btn) { padding: .8rem 1rem; }
+  .primary .btn { margin: .5rem 0 0; min-height: 48px; }
+}

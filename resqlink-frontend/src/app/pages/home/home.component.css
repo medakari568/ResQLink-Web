@@ -1,0 +1,294 @@
+
+.hero {
+  background: var(--ink);
+  color: #fff;
+  overflow: hidden;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 2rem;
+  align-items: center;
+  padding: clamp(3rem, 8vw, 6rem) 0;
+}
+
+.hero h1 {
+  color: #fff;
+  margin-bottom: 1.1rem;
+  max-width: 12ch;
+}
+
+.lead {
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  color: #c9dbe3;
+  max-width: 52ch;
+  margin-bottom: 2rem;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .85rem;
+}
+
+.btn-light {
+  background: #fff;
+  color: var(--ink);
+}
+
+.btn-light:hover {
+  background: var(--sun);
+}
+
+.live {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  margin: 1.75rem 0 0;
+  color: #c9dbe3;
+}
+
+.live strong {
+  color: #fff;
+}
+
+.live a {
+  color: var(--sun);
+  font-weight: 600;
+}
+
+.pulse {
+  flex: none;
+  margin-top: .45rem;
+  width: .7rem;
+  height: .7rem;
+  border-radius: 50%;
+  background: #5fe0a8;
+  box-shadow: 0 0 0 0 rgba(95, 224, 168, .6);
+  animation: pulse 2s ease-out infinite;
+}
+
+@keyframes pulse {
+  to {
+    box-shadow: 0 0 0 12px rgba(95, 224, 168, 0);
+  }
+}
+
+/* Hero illustration */
+
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.art app-lifebuoy {
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .35));
+}
+
+.art app-lifebuoy ::ng-deep svg {
+  width: min(100%, 400px);
+  height: auto;
+}
+
+/* Latest community request */
+
+.latest-activity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 440px;
+  margin-top: 2.5rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid rgba(255, 255, 255, .2);
+  color: #fff;
+}
+
+.activity-icon {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(245, 179, 53, .16);
+}
+
+.activity-content {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+}
+
+.activity-label {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: #f5b335;
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+
+.activity-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #5fe0a8;
+  box-shadow: 0 0 0 4px rgba(95, 224, 168, .12);
+}
+
+.activity-content strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.activity-meta {
+  color: #c9dbe3;
+  font-size: .85rem;
+}
+
+.activity-arrow {
+  margin-left: auto;
+  color: #f5b335;
+  font-size: 1.5rem;
+  transition: transform .2s ease;
+}
+
+.latest-activity:hover .activity-arrow {
+  transform: translate(3px, -3px);
+}
+
+/* General sections */
+
+.section {
+  padding: clamp(3rem, 7vw, 5rem) 0;
+}
+
+.section.alt {
+  background: #e6eff1;
+}
+
+/* How it works */
+
+.steps {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1.25rem;
+  counter-reset: s;
+}
+
+.steps li {
+  padding: 1.5rem;
+}
+
+.steps p {
+  margin: 0;
+}
+
+.num {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  background: var(--sun);
+  color: var(--ink);
+  font: 800 1.1rem var(--font-display);
+}
+
+/* Beneficiary and volunteer paths */
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.path {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.path.need {
+  border-top: 6px solid var(--red);
+}
+
+.path.give {
+  border-top: 6px solid var(--teal);
+}
+
+.path ul {
+  margin: 0 0 1.75rem;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: .5rem;
+}
+
+/* Categories */
+
+.cats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.cat {
+  display: grid;
+  gap: .35rem;
+  padding: 1.4rem;
+  text-decoration: none;
+  color: var(--ink);
+  transition: box-shadow .15s, border-color .15s;
+}
+
+.cat:hover {
+  box-shadow: var(--shadow-md);
+  border-color: #b8ccd4;
+}
+
+.cat app-category-icon {
+  margin-bottom: .6rem;
+}
+
+.name {
+  font: 700 1.2rem var(--font-display);
+}
+
+/* Responsive design */
+
+@media (max-width: 860px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .art {
+    order: -1;
+  }
+
+  .art app-lifebuoy ::ng-deep svg {
+    width: 220px;
+  }
+
+  .latest-activity {
+    max-width: 100%;
+    margin-top: 2rem;
+  }
+
+  .two {
+    grid-template-columns: 1fr;
+  }
+}

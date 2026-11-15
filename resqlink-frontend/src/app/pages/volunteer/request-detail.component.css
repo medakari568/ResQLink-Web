@@ -1,0 +1,10 @@
+.back { display: inline-block; margin-bottom: 1rem; font-weight: 600; text-decoration: none; }
+.back::before { content: '‹ '; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 2rem; align-items: start; }
+.panel { padding: 1.5rem; position: sticky; top: 140px; }
+.panel h2 { font-size: 1.4rem; }
+.sent { display: grid; gap: .6rem; justify-items: start; margin-bottom: 1.25rem; }
+.sent p { margin: 0; }
+.retry { margin-left: auto; }
+.s1 { height: 28px; width: 60%; margin-bottom: 1rem; } .s2 { height: 110px; margin-bottom: 1rem; } .s3 { height: 28px; width: 40%; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .panel { position: static; } }

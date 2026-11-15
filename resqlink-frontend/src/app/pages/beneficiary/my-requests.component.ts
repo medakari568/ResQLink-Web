@@ -1,0 +1,131 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, of } from 'rxjs';
+import { describeError } from '../../core/api-error';
+import { AssistanceRequest } from '../../core/models';
+import { OfferApi } from '../../core/offer.service';
+import { RequestApi } from '../../core/request.service';
+import { SessionService } from '../../core/session.service';
+import { ToastService } from '../../core/toast.service';
+import { CardSkeletonsComponent } from '../../shared/card-skeleton.component';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
+import { RequestCardComponent } from '../../shared/request-card.component';
+
+@Component({
+  selector: 'app-my-requests',
+  standalone: true,
+  imports: [RouterLink, FormsModule, RequestCardComponent, EmptyStateComponent, CardSkeletonsComponent, ConfirmDialogComponent],
+  templateUrl: './my-requests.component.html',
+  styleUrl: './my-requests.component.css'
+})
+export class MyRequestsComponent implements OnInit {
+  private readonly requests = inject(RequestApi);
+  private readonly offers = inject(OfferApi);
+  private readonly session = inject(SessionService);
+  private readonly toast = inject(ToastService);
+
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly items = signal<AssistanceRequest[]>([]);
+  readonly offerCounts = signal<Record<string, number>>({});
+
+  readonly toCancel = signal<AssistanceRequest | null>(null);
+  readonly cancelling = signal(false);
+
+  trackId = '';
+  readonly tracking = signal(false);
+
+  readonly open = computed(() => this.items().filter(r => r.status === 'OPEN').length);
+  readonly assigned = computed(() => this.items().filter(r => r.status === 'ASSIGNED').length);
+  readonly cancelled = computed(() => this.items().filter(r => r.status === 'CANCELLED').length);
+
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    const ids = this.session.requestIds();
+    if (ids.length === 0) {
+      this.items.set([]);
+      this.loading.set(false);
+      return;
+    }
+    this.requests.getAll().subscribe({
+      next: all => {
+        const mine = all
+          .filter(r => ids.includes(r.id))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        this.items.set(mine);
+        this.loading.set(false);
+        this.loadOfferCounts(mine);
+      },
+      error: err => {
+        this.error.set(describeError(err, 'request'));
+        this.loading.set(false);
+      }
+    });
+  }
+
+  private loadOfferCounts(list: AssistanceRequest[]): void {
+    const open = list.filter(r => r.status === 'OPEN');
+    if (open.length === 0) { this.offerCounts.set({}); return; }
+    forkJoin(open.map(r => this.offers.getByRequest(r.id).pipe(catchError(() => of(null))))).subscribe(results => {
+      const counts: Record<string, number> = {};
+      open.forEach((r, i) => { if (results[i]) counts[r.id] = results[i]!.length; });
+      this.offerCounts.set(counts);
+    });
+  }
+
+  countLabel(id: string): string | null {
+    const n = this.offerCounts()[id];
+    if (n === undefined) return null;
+    return n === 0 ? 'No offers yet' : n === 1 ? '1 offer' : `${n} offers`;
+  }
+
+  askCancel(r: AssistanceRequest): void { this.toCancel.set(r); }
+
+  confirmCancel(): void {
+    const r = this.toCancel();
+    if (!r) return;
+    this.cancelling.set(true);
+    this.requests.cancel(r.id).subscribe({
+      next: updated => {
+        this.items.update(list => list.map(x => (x.id === updated.id ? updated : x)));
+        this.toCancel.set(null);
+        this.cancelling.set(false);
+        this.toast.success('Request cancelled.');
+      },
+      error: err => {
+        this.cancelling.set(false);
+        this.toCancel.set(null);
+        this.toast.error(err?.status === 400
+          ? 'Only open requests can be cancelled. Refresh the list.'
+          : describeError(err, 'request'));
+        this.load();
+      }
+    });
+  }
+
+  addById(): void {
+    const id = this.trackId.trim();
+    if (!id) return;
+    this.tracking.set(true);
+    this.requests.getById(id).subscribe({
+      next: r => {
+        this.session.rememberRequest(r.id);
+        this.trackId = '';
+        this.tracking.set(false);
+        this.toast.success('Request added to your list.');
+        this.load();
+      },
+      error: err => {
+        this.tracking.set(false);
+        this.toast.error(err?.status === 400 || err?.status === 404
+          ? 'No request found with this ID.'
+          : describeError(err, 'request'));
+      }
+    });
+  }
+}

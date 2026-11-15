@@ -1,0 +1,57 @@
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container bar">
+    <a routerLink="/" class="brand" (click)="closeMenu()" aria-label="ResQLink home">
+      <app-lifebuoy [size]="38" />
+      <span>ResQLink</span>
+    </a>
+
+    <div class="right">
+      <nav id="primary-nav" class="primary" [class.open]="menuOpen()" aria-label="Primary">
+        <a routerLink="/beneficiary" routerLinkActive="active" (click)="closeMenu()">I need help</a>
+        <a routerLink="/volunteer" routerLinkActive="active" (click)="closeMenu()">I want to help</a>
+        <a routerLink="/volunteers" routerLinkActive="active" (click)="closeMenu()">Volunteers</a>
+        <a routerLink="/beneficiary/new" class="btn btn-danger btn-sm" (click)="closeMenu()">Request help</a>
+      </nav>
+
+      <app-notification-bell />
+
+      <button type="button" class="burger" (click)="menuOpen.set(!menuOpen())"
+              [attr.aria-expanded]="menuOpen()" aria-controls="primary-nav" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  @if (area(); as a) {
+    <div class="subnav">
+      <nav class="container tabs" [attr.aria-label]="a === 'beneficiary' ? 'Beneficiary pages' : 'Volunteer pages'">
+        @if (a === 'beneficiary') {
+          <a routerLink="/beneficiary/requests" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">My requests</a>
+          <a routerLink="/beneficiary/new" routerLinkActive="active">New request</a>
+        } @else {
+          <a routerLink="/volunteer/requests" routerLinkActive="active">Browse requests</a>
+          <a routerLink="/volunteer/offers" routerLinkActive="active">My offers</a>
+        }
+      </nav>
+    </div>
+  }
+</header>
+
+<main id="main">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div class="container foot">
+    <div class="brand-line">
+      <app-lifebuoy [size]="28" outline="#9fb6c1" />
+      <strong>ResQLink</strong>
+    </div>
+    <p>A platform that connects people in need with volunteers nearby.</p>
+    <p class="small">© {{ year }} ResQLink · Sprint 1 · Help requests and volunteer offers</p>
+  </div>
+</footer>
+
+<app-toast-host />

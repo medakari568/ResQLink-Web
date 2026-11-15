@@ -1,0 +1,72 @@
+<div class="container page">
+  <div class="page-head">
+    <div>
+      <h1>My requests</h1>
+      <p>Follow your requests, check who offered to help and choose a volunteer.</p>
+    </div>
+    <a routerLink="/beneficiary/new" class="btn btn-danger">New request</a>
+  </div>
+
+  @if (loading()) {
+    <app-card-skeletons [count]="3" />
+  } @else if (error()) {
+    <div class="notice notice-error" role="alert">
+      <div>
+        <p><strong>Your requests could not be loaded.</strong></p>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm retry" (click)="load()">Retry</button>
+    </div>
+  } @else if (items().length === 0) {
+    <app-empty-state title="You have no request yet" text="Describe what you need and volunteers will be able to offer their help.">
+      <a routerLink="/beneficiary/new" class="btn btn-danger">Request help</a>
+    </app-empty-state>
+  } @else {
+    <dl class="summary">
+      <div class="card"><dt>Open</dt><dd>{{ open() }}</dd></div>
+      <div class="card"><dt>Assigned</dt><dd>{{ assigned() }}</dd></div>
+      <div class="card"><dt>Cancelled</dt><dd>{{ cancelled() }}</dd></div>
+    </dl>
+
+    <div class="grid-cards">
+      @for (r of items(); track r.id) {
+        <app-request-card [request]="r" [link]="['/beneficiary/requests', r.id]">
+          <a [routerLink]="['/beneficiary/requests', r.id]" class="btn btn-primary btn-sm">
+            {{ r.status === 'OPEN' ? 'View offers' : 'View' }}
+            @if (countLabel(r.id); as c) { <span class="count">{{ c }}</span> }
+          </a>
+          @if (r.status === 'OPEN') {
+            <a [routerLink]="['/beneficiary/requests', r.id, 'edit']" class="btn btn-ghost btn-sm">Edit</a>
+            <button type="button" class="btn btn-ghost is-danger btn-sm" (click)="askCancel(r)">Cancel</button>
+          }
+        </app-request-card>
+      }
+    </div>
+  }
+
+  <section class="track card" aria-labelledby="track-title">
+    <div>
+      <h3 id="track-title">Add an existing request</h3>
+      <p class="muted">Posted from another device? Paste the request ID to follow it here.</p>
+    </div>
+    <form class="row" (ngSubmit)="addById()">
+      <label class="sr-only" for="track-id">Request ID</label>
+      <input id="track-id" name="trackId" class="input" [(ngModel)]="trackId" placeholder="Request ID" autocomplete="off">
+      <button type="submit" class="btn btn-outline" [disabled]="!trackId.trim() || tracking()">
+        @if (tracking()) { <span class="spinner"></span> }
+        Add request
+      </button>
+    </form>
+  </section>
+</div>
+
+<app-confirm-dialog
+  [open]="!!toCancel()"
+  title="Cancel this request?"
+  [text]="'“' + (toCancel()?.title ?? '') + '” will no longer be visible to volunteers. This cannot be undone.'"
+  confirmLabel="Cancel request"
+  cancelLabel="Keep request"
+  [danger]="true"
+  [busy]="cancelling()"
+  (confirmed)="confirmCancel()"
+  (cancelled)="toCancel.set(null)" />

@@ -1,0 +1,31 @@
+
+# Java / Spring Boot
+**/target/
+**/build/
+*.class
+*.log
+
+# Angular / Node
+**/node_modules/
+**/dist/
+**/.angular/
+
+# IDE files
+**/.idea/
+**/.vscode/
+**/.settings/
+**/.classpath
+**/.project
+**/.factorypath
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+**/application-local.properties
+**/application-local.yml
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

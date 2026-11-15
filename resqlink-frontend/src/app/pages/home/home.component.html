@@ -1,0 +1,104 @@
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="copy">
+      <h1>Ask for a hand. Offer one.</h1>
+
+      <p class="lead">
+        Post what you need, whether it is groceries, warm clothes or a
+        tutor. Volunteers nearby offer their help, and you decide who to trust.
+      </p>
+
+      <div class="cta">
+        <a routerLink="/beneficiary/new" class="btn btn-danger btn-lg">
+          Request help
+        </a>
+
+        <a routerLink="/volunteer/requests" class="btn btn-light btn-lg">
+          Become a volunteer
+        </a>
+      </div>
+
+      @if (latest(); as r) {
+        <div class="latest-activity">
+          <div class="activity-icon">
+            <app-category-icon [category]="r.category" [size]="28" />
+          </div>
+
+          <div class="activity-content">
+            <div class="activity-label">
+              <span class="activity-dot"></span>
+              LATEST COMMUNITY REQUEST
+            </div>
+
+            <strong>{{ r.title }}</strong>
+
+            <span class="activity-meta">
+              {{ r.location }} · {{ r.preferredDate | date: 'd MMM' }}
+            </span>
+          </div>
+
+          <span class="activity-arrow">
+            <span aria-hidden="true">↗</span>
+          </span>
+        </div>
+      }
+    </div>
+
+    <div class="art" aria-hidden="true">
+      <app-lifebuoy [size]="400" outline="#6e8fa0" />
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2>How ResQLink works</h2>
+    <ol class="steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <li class="card">
+          <span class="num">{{ i + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p class="muted">{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="container two">
+    <article class="path need">
+      <h2>If you need help</h2>
+      <ul>
+        <li>Publish a request in about two minutes.</li>
+        <li>Edit or cancel it any time while it is open.</li>
+        <li>See every volunteer who offered, then choose one.</li>
+      </ul>
+      <a routerLink="/beneficiary/new" class="btn btn-danger">Request help</a>
+    </article>
+    <article class="path give">
+      <h2>If you want to help</h2>
+      <ul>
+        <li>Browse open requests and filter by type, place and date.</li>
+        <li>Read the full details before you decide.</li>
+        <li>Offer your help with one click and follow its status.</li>
+      </ul>
+      <a routerLink="/volunteer/requests" class="btn btn-primary">Browse requests</a>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2>Find the kind of help you can give</h2>
+    <div class="cats">
+      @for (c of categories; track c.value) {
+        <a class="card cat" routerLink="/volunteer/requests" [queryParams]="{ category: c.value }">
+          <app-category-icon [category]="c.value" [size]="52" />
+          <span class="name">{{ c.label }}</span>
+          <span class="muted">{{ c.hint }}</span>
+        </a>
+      }
+    </div>
+  </div>
+</section>

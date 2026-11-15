@@ -1,0 +1,63 @@
+
+<div class="container page">
+  <div class="page-head">
+    <div>
+      <h1>My offers</h1>
+      <p>Every offer you sent from this device, with its latest status.</p>
+    </div>
+    <a routerLink="/volunteer/requests" class="btn btn-primary">Browse requests</a>
+  </div>
+
+  @if (loading()) {
+    <app-card-skeletons [count]="3" />
+  } @else if (rows().length === 0) {
+    <app-empty-state
+      title="You have not offered help yet"
+      text="Open a request, read the details and offer your help. Your offers will be listed here.">
+      <a routerLink="/volunteer/requests" class="btn btn-primary">Browse requests</a>
+    </app-empty-state>
+  } @else {
+    @if (partial()) {
+      <div class="notice notice-error banner" role="alert">
+        <p>Some information could not be loaded. Make sure both services are running, then refresh.</p>
+        <button type="button" class="btn btn-outline btn-sm" (click)="load()">Refresh</button>
+      </div>
+    }
+
+    <ul class="list">
+      @for (row of rows(); track row.offerId) {
+        <li class="card item">
+          @if (row.request; as r) {
+            <app-category-icon [category]="r.category" />
+            <div class="body">
+              <a class="title" [routerLink]="['/volunteer/requests', r.id]">{{ r.title }}</a>
+              <span class="muted">{{ r.location }} · {{ r.preferredDate | date: 'd MMM y' }}</span>
+              <p>{{ message(row) }}</p>
+            </div>
+          } @else {
+            <div class="body">
+              <strong>Request unavailable</strong>
+              <p class="muted">This request could not be loaded or no longer exists.</p>
+            </div>
+          }
+
+          @if (row.offer; as o) {
+            <div class="offer-actions">
+              <app-status-badge [value]="o.status" />
+
+              @if (o.status === 'PENDING') {
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  [disabled]="withdrawing() === row.offerId"
+                  (click)="withdraw(row)">
+                  {{ withdrawing() === row.offerId ? 'Withdrawing...' : 'Withdraw offer' }}
+                </button>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>
