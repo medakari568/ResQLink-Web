@@ -1,21 +1,19 @@
-
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 
 import { describeError } from '../../core/api-error';
 import {
   AssistanceRequest,
-  VolunteerOffer,
-  Intervention
+  Intervention,
+  VolunteerOffer
 } from '../../core/models';
-
+import { InterventionApi } from '../../core/intervention.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
-import { InterventionApi } from '../../core/intervention.service';
 import { ToastService } from '../../core/toast.service';
-
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { RequestSummaryComponent } from '../../shared/request-summary.component';
@@ -26,6 +24,7 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
   standalone: true,
   imports: [
     RouterLink,
+    FormsModule,
     DatePipe,
     RequestSummaryComponent,
     StatusBadgeComponent,
@@ -37,39 +36,36 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
 })
 export class RequestOffersComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly requests = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
   private readonly toast = inject(ToastService);
 
   readonly id = this.route.snapshot.paramMap.get('id')!;
-
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly request = signal<AssistanceRequest | null>(null);
   readonly offers = signal<VolunteerOffer[] | null>(null);
   readonly offersError = signal<string | null>(null);
-
   readonly intervention = signal<Intervention | null>(null);
   readonly interventionError = signal<string | null>(null);
   readonly interventionLoading = signal(false);
-
+  readonly confirmingHelp = signal(false);
   readonly toChoose = signal<VolunteerOffer | null>(null);
   readonly choosing = signal(false);
   readonly confirmCancel = signal(false);
   readonly cancelling = signal(false);
+  ratingValue = 5;
+  ratingComment = '';
 
   readonly sortedOffers = computed(() =>
     [...(this.offers() ?? [])].sort(
       (a, b) => (a.offeredAt ?? '').localeCompare(b.offeredAt ?? '')
     )
   );
-
   readonly accepted = computed(() =>
-    this.sortedOffers().find(o => o.status === 'ACCEPTED') ?? null
+    this.sortedOffers().find(offer => offer.status === 'ACCEPTED') ?? null
   );
-
   readonly isOpen = computed(() => this.request()?.status === 'OPEN');
 
   ngOnInit(): void {
@@ -81,7 +77,6 @@ export class RequestOffersComponent implements OnInit {
     this.error.set(null);
     this.intervention.set(null);
     this.interventionError.set(null);
-
     forkJoin({
       request: this.requests.getById(this.id),
       offers: this.offerApi.getByRequest(this.id).pipe(
@@ -94,14 +89,11 @@ export class RequestOffersComponent implements OnInit {
       next: ({ request, offers }) => {
         this.request.set(request);
         this.offers.set(offers);
-
-        if (offers) {
-          this.offersError.set(null);
-        }
-
+        if (offers) this.offersError.set(null);
         this.loading.set(false);
-
-        if (request.status === 'ASSIGNED') {
+        if (request.status === 'ASSIGNED'
+            || request.status === 'IN_PROGRESS'
+            || request.status === 'COMPLETED') {
           this.loadIntervention();
         }
       },
@@ -115,26 +107,43 @@ export class RequestOffersComponent implements OnInit {
   loadIntervention(): void {
     this.interventionLoading.set(true);
     this.interventionError.set(null);
-
     this.interventionApi.getByRequest(this.id).subscribe({
       next: interventions => {
-        const acceptedOffer = this.accepted();
-
-        this.intervention.set(
-          acceptedOffer
-            ? interventions.find(
-                item => item.offerId === acceptedOffer.id
-              ) ?? null
-            : null
-        );
-
+        const selected = this.accepted();
+        this.intervention.set(selected
+          ? interventions.find(item => item.offerId === selected.id) ?? null
+          : null);
         this.interventionLoading.set(false);
       },
       error: err => {
-        this.interventionError.set(
-          describeError(err, 'offer')
-        );
+        this.interventionError.set(describeError(err, 'offer'));
         this.interventionLoading.set(false);
+      }
+    });
+  }
+
+  confirmHelp(): void {
+    const intervention = this.intervention();
+    if (!intervention
+        || intervention.status !== 'COMPLETED'
+        || intervention.beneficiaryConfirmed
+        || this.confirmingHelp()) return;
+
+    this.confirmingHelp.set(true);
+    this.interventionApi.confirmHelp(
+      intervention.id,
+      this.ratingValue,
+      this.ratingComment.trim()
+    ).subscribe({
+      next: updated => {
+        this.intervention.set(updated);
+        this.confirmingHelp.set(false);
+        this.toast.success('Help confirmed. Thank you for rating your volunteer.');
+      },
+      error: err => {
+        this.confirmingHelp.set(false);
+        this.toast.error(describeError(err, 'offer'));
+        if (err?.status === 409) this.loadIntervention();
       }
     });
   }
@@ -145,11 +154,8 @@ export class RequestOffersComponent implements OnInit {
 
   choose(): void {
     const offer = this.toChoose();
-
     if (!offer) return;
-
     this.choosing.set(true);
-
     this.offerApi.accept(offer.id).subscribe({
       next: () => {
         this.choosing.set(false);
@@ -160,11 +166,9 @@ export class RequestOffersComponent implements OnInit {
       error: err => {
         this.choosing.set(false);
         this.toChoose.set(null);
-        this.toast.error(
-          err?.status === 0
-            ? describeError(err, 'offer')
-            : 'This volunteer could not be selected. The request may already be assigned or cancelled.'
-        );
+        this.toast.error(err?.status === 0
+          ? describeError(err, 'offer')
+          : 'This volunteer could not be selected. The request may already be assigned or cancelled.');
         this.load();
       }
     });
@@ -172,7 +176,6 @@ export class RequestOffersComponent implements OnInit {
 
   cancelRequest(): void {
     this.cancelling.set(true);
-
     this.requests.cancel(this.id).subscribe({
       next: updated => {
         this.request.set(updated);

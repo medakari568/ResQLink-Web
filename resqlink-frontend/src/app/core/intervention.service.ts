@@ -2,7 +2,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Intervention, InterventionStatus } from './models';
+import {
+  Intervention,
+  InterventionStatus,
+  RatingSummary
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class InterventionApi {
@@ -33,13 +37,35 @@ export class InterventionApi {
 
   updateStatus(
     interventionId: string,
-    status: InterventionStatus
+    status: InterventionStatus,
+    volunteerName: string
   ): Observable<Intervention> {
-    const params = new HttpParams().set('status', status);
+    const params = new HttpParams()
+      .set('status', status)
+      .set('volunteerName', volunteerName);
 
     return this.http.patch<Intervention>(
       `${this.base}/${interventionId}/status`,
       null,
+      { params }
+    );
+  }
+
+  confirmHelp(
+    interventionId: string,
+    rating: number,
+    comment: string
+  ): Observable<Intervention> {
+    return this.http.post<Intervention>(
+      `${this.base}/${interventionId}/confirmation`,
+      { rating, comment }
+    );
+  }
+
+  getRatingSummary(volunteerName: string): Observable<RatingSummary> {
+    const params = new HttpParams().set('volunteerName', volunteerName);
+    return this.http.get<RatingSummary>(
+      `${this.base}/rating-summary`,
       { params }
     );
   }

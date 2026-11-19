@@ -35,6 +35,19 @@ public class Intervention {
 
     private LocalDateTime completedAt;
 
+    @Column(name = "association_id")
+    private UUID associationId;
+
+    @Column(nullable = false)
+    private boolean beneficiaryConfirmed;
+
+    private Integer rating;
+
+    @Column(length = 1000)
+    private String ratingComment;
+
+    private LocalDateTime confirmedAt;
+
     public Intervention() {
     }
 
@@ -101,5 +114,45 @@ public class Intervention {
 
     public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
+    }
+
+    public UUID getAssociationId() {
+        return associationId;
+    }
+
+    public void setAssociationId(UUID associationId) {
+        this.associationId = associationId;
+    }
+
+    public boolean isBeneficiaryConfirmed() {
+        return beneficiaryConfirmed;
+    }
+
+    public void setBeneficiaryConfirmed(boolean beneficiaryConfirmed) {
+        this.beneficiaryConfirmed = beneficiaryConfirmed;
+    }
+
+    public Integer getRating() {
+        return rating;
+    }
+
+    public void setRating(Integer rating) {
+        this.rating = rating;
+    }
+
+    public String getRatingComment() {
+        return ratingComment;
+    }
+
+    public void setRatingComment(String ratingComment) {
+        this.ratingComment = ratingComment;
+    }
+
+    public LocalDateTime getConfirmedAt() {
+        return confirmedAt;
+    }
+
+    public void setConfirmedAt(LocalDateTime confirmedAt) {
+        this.confirmedAt = confirmedAt;
     }
 }

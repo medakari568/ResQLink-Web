@@ -8,6 +8,15 @@
     <a routerLink="/volunteer/requests" class="btn btn-primary">Browse requests</a>
   </div>
 
+  @if (ratingSummary(); as summary) {
+    @if (summary.count > 0) {
+      <p class="notice notice-info">
+        Your volunteer rating: <strong>{{ summary.average | number: '1.1-1' }}/5</strong>
+        from {{ summary.count }} {{ summary.count === 1 ? 'rating' : 'ratings' }}.
+      </p>
+    }
+  }
+
   @if (loading()) {
     <app-card-skeletons [count]="3" />
   } @else if (rows().length === 0) {

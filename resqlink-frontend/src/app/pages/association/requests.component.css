@@ -1,0 +1,98 @@
+.association-setup,
+.request {
+  padding: 1.25rem;
+}
+
+.association-setup label {
+  display: block;
+  margin-bottom: .5rem;
+  font-weight: 650;
+}
+
+.setup-row,
+.request-head,
+.actions,
+.offers li,
+.intervention p {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.setup-row {
+  max-width: 40rem;
+}
+
+.setup-row .input {
+  flex: 1;
+}
+
+.request-list {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.request-head {
+  justify-content: space-between;
+}
+
+.request-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.request-head p,
+.request > p {
+  margin: .4rem 0;
+}
+
+.actions {
+  margin-top: .75rem;
+}
+
+.offers,
+.intervention {
+  border-top: 1px solid var(--line, #e2e8f0);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.offers h3,
+.intervention h3 {
+  margin: 0 0 .75rem;
+  font-size: 1rem;
+}
+
+.offers ul {
+  display: grid;
+  gap: .5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.offers li {
+  flex-wrap: wrap;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: .6rem;
+  padding: .6rem .75rem;
+}
+
+.offers li strong {
+  flex: 1;
+}
+
+.intervention p {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .setup-row,
+  .request-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

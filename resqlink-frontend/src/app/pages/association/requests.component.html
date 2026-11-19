@@ -1,0 +1,122 @@
+<div class="container page">
+  <div class="page-head">
+    <div>
+      <h1>Association request management</h1>
+      @if (associationName()) {
+        <p>Requests for <strong>{{ associationName() }}</strong></p>
+      } @else {
+        <p>Set the association for this browser to begin managing requests.</p>
+      }
+    </div>
+    @if (associationName()) {
+      <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+    }
+  </div>
+
+  @if (!associationName()) {
+    <section class="card association-setup">
+      <label for="association-name">Association name</label>
+      <div class="setup-row">
+        <input id="association-name" class="input" name="associationName"
+               [ngModel]="nameDraft()"
+               (ngModelChange)="nameDraft.set($event)"
+               maxlength="150" required>
+        <button type="button" class="btn btn-primary"
+                [disabled]="!nameDraft().trim()" (click)="saveAssociation()">
+          Continue
+        </button>
+      </div>
+      <p class="muted">This name and its local association ID are saved in this browser.</p>
+    </section>
+  } @else if (loading()) {
+    <div class="card card-pad" aria-busy="true"><p>Loading association requests...</p></div>
+  } @else if (error()) {
+    <div class="notice notice-error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn btn-outline btn-sm" (click)="load()">Retry</button>
+    </div>
+  } @else if (rows().length === 0) {
+    <app-empty-state
+      title="No association requests yet"
+      text="Create a help request to coordinate volunteers for your association.">
+      <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+    </app-empty-state>
+  } @else {
+    <ul class="request-list">
+      @for (row of rows(); track row.request.id) {
+        <li class="card request">
+          <div class="request-head">
+            <div>
+              <h2>{{ row.request.title }}</h2>
+              <p class="muted">{{ row.request.location }} · {{ row.request.preferredDate | date: 'd MMM y' }}</p>
+            </div>
+            <app-status-badge [value]="row.request.status" />
+          </div>
+          <p>{{ row.request.description }}</p>
+
+          @if (row.request.status === 'OPEN') {
+            <div class="actions">
+              <a [routerLink]="['/association/requests', row.request.id, 'edit']"
+                 class="btn btn-outline btn-sm">Edit</a>
+              <button type="button" class="btn btn-ghost is-danger btn-sm"
+                      (click)="requestToDelete.set(row.request)">Delete</button>
+            </div>
+            <section class="offers">
+              <h3>Volunteer offers</h3>
+              @if (row.offers.length === 0) {
+                <p class="muted">No volunteers have offered yet.</p>
+              } @else {
+                <ul>
+                  @for (offer of row.offers; track offer.id) {
+                    <li>
+                      <strong>{{ offer.volunteerName }}</strong>
+                      <app-status-badge [value]="offer.status" />
+                      @if (offer.status === 'PENDING') {
+                        <button type="button" class="btn btn-primary btn-sm"
+                                [disabled]="busyOffer() === offer.id"
+                                (click)="assign(offer)">
+                          {{ busyOffer() === offer.id ? 'Assigning...' : 'Assign volunteer' }}
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          } @else if (row.intervention) {
+            <section class="intervention">
+              <h3>Intervention</h3>
+              <p>
+                Assigned volunteer: <strong>{{ row.intervention.volunteerName }}</strong>
+                <app-status-badge [value]="row.intervention.status" />
+              </p>
+              @if (row.intervention.startedAt) {
+                <p class="muted">Started {{ row.intervention.startedAt | date: 'medium' }}</p>
+              }
+              @if (row.intervention.completedAt) {
+                <p class="muted">Completed {{ row.intervention.completedAt | date: 'medium' }}</p>
+              }
+              @if (row.intervention.beneficiaryConfirmed) {
+                <p><strong>Beneficiary rating: {{ row.intervention.rating }}/5</strong></p>
+                @if (row.intervention.ratingComment) {
+                  <p class="muted">{{ row.intervention.ratingComment }}</p>
+                }
+              }
+            </section>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="!!requestToDelete()"
+  title="Delete association request?"
+  [text]="'“' + (requestToDelete()?.title ?? '') + '” will be removed from this association’s request list.'"
+  confirmLabel="Delete request"
+  cancelLabel="Keep request"
+  [danger]="true"
+  [busy]="deleting()"
+  (confirmed)="deleteRequest()"
+  (cancelled)="requestToDelete.set(null)" />

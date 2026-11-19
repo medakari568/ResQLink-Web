@@ -46,6 +46,14 @@ public class AssistanceRequestController {
         return ResponseEntity.ok(updatedRequest);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteAssociationRequest(
+            @PathVariable UUID id,
+            @RequestParam UUID associationId) {
+        requestService.deleteAssociationRequest(id, associationId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PatchMapping("/{id}/cancel")
     public ResponseEntity<AssistanceRequest> cancelRequest(
             @PathVariable UUID id) {
@@ -58,6 +66,13 @@ public class AssistanceRequestController {
     @GetMapping
     public ResponseEntity<List<AssistanceRequest>> getAllRequests() {
         return ResponseEntity.ok(requestService.getAllRequests());
+    }
+
+    @GetMapping("/association/{associationId}")
+    public ResponseEntity<List<AssistanceRequest>> getRequestsByAssociation(
+            @PathVariable UUID associationId) {
+        return ResponseEntity.ok(
+                requestService.getRequestsByAssociation(associationId));
     }
 
     @GetMapping("/{id}")
@@ -88,5 +103,13 @@ public class AssistanceRequestController {
 
         return ResponseEntity.ok(
                 requestService.assignRequest(id));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<AssistanceRequest> updateProgressStatus(
+            @PathVariable UUID id,
+            @RequestParam com.iset.request.enums.RequestStatus status) {
+        return ResponseEntity.ok(
+                requestService.updateProgressStatus(id, status));
     }
 }

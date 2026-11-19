@@ -1,0 +1,70 @@
+services:
+  mysql:
+    image: mysql:9.1
+    container_name: resqlink-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: resqlink_requests
+      MYSQL_USER: resqlink
+      MYSQL_PASSWORD: resqlink
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - resqlink_mysql_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -proot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  request-service:
+    build:
+      context: .
+      dockerfile: docker/request-service.Dockerfile
+    container_name: resqlink-request-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/resqlink_requests
+      SPRING_DATASOURCE_USERNAME: resqlink
+      SPRING_DATASOURCE_PASSWORD: resqlink
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    ports:
+      - "8080:8080"
+
+  offer-service:
+    build:
+      context: .
+      dockerfile: docker/offer-service.Dockerfile
+    container_name: resqlink-offer-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/resqlink_requests
+      SPRING_DATASOURCE_USERNAME: resqlink
+      SPRING_DATASOURCE_PASSWORD: resqlink
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      REQUEST_SERVICE_URL: http://request-service:8080
+    ports:
+      - "8081:8081"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    container_name: resqlink-frontend
+    restart: unless-stopped
+    depends_on:
+      - request-service
+      - offer-service
+    ports:
+      - "4200:80"
+
+volumes:
+  resqlink_mysql_data:

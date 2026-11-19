@@ -1,5 +1,5 @@
 
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -8,13 +8,16 @@ import {
   AssistanceRequest,
   VolunteerOffer,
   Intervention,
-  InterventionStatus
+  InterventionStatus,
+  RatingSummary
 } from '../../core/models';
 
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { InterventionApi } from '../../core/intervention.service';
 import { SessionService } from '../../core/session.service';
+import { ToastService } from '../../core/toast.service';
+import { describeError } from '../../core/api-error';
 
 import { CardSkeletonsComponent } from '../../shared/card-skeleton.component';
 import { CategoryIconComponent } from '../../shared/category-icon.component';
@@ -35,6 +38,7 @@ interface OfferRow {
   imports: [
     RouterLink,
     DatePipe,
+    DecimalPipe,
     EmptyStateComponent,
     CardSkeletonsComponent,
     CategoryIconComponent,
@@ -48,12 +52,14 @@ export class MyOffersComponent implements OnInit {
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
   private readonly session = inject(SessionService);
+  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly rows = signal<OfferRow[]>([]);
   readonly partial = signal(false);
   readonly withdrawing = signal<string | null>(null);
   readonly updatingIntervention = signal<string | null>(null);
+  readonly ratingSummary = signal<RatingSummary | null>(null);
 
   ngOnInit(): void {
     this.load();
@@ -62,6 +68,20 @@ export class MyOffersComponent implements OnInit {
   load(): void {
     const stored = this.session.offers();
     this.partial.set(false);
+    const volunteerName = this.session.volunteerName().trim();
+
+    if (volunteerName) {
+      this.interventionApi.getRatingSummary(volunteerName).subscribe({
+        next: summary => this.ratingSummary.set(summary),
+        error: err => {
+          this.ratingSummary.set(null);
+          this.partial.set(true);
+          this.toast.error(describeError(err, 'offer'));
+        }
+      });
+    } else {
+      this.ratingSummary.set(null);
+    }
 
     if (stored.length === 0) {
       this.rows.set([]);
@@ -72,8 +92,6 @@ export class MyOffersComponent implements OnInit {
     this.loading.set(true);
 
     const requestIds = [...new Set(stored.map(o => o.requestId))];
-    const volunteerName = this.session.volunteerName().trim();
-
     let failed = false;
 
     const guard = <T>(value: T | null): T | null => {
@@ -182,7 +200,11 @@ export class MyOffersComponent implements OnInit {
 
     this.updatingIntervention.set(interventionId);
 
-    this.interventionApi.updateStatus(interventionId, status).subscribe({
+    this.interventionApi.updateStatus(
+      interventionId,
+      status,
+      this.session.volunteerName().trim()
+    ).subscribe({
       next: updatedIntervention => {
         this.rows.update(rows =>
           rows.map(item =>
@@ -194,8 +216,9 @@ export class MyOffersComponent implements OnInit {
 
         this.updatingIntervention.set(null);
       },
-      error: () => {
+      error: err => {
         this.updatingIntervention.set(null);
+        this.toast.error(describeError(err, 'offer'));
       }
     });
   }

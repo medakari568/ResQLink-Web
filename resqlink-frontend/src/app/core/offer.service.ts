@@ -23,10 +23,13 @@ export class OfferApi {
     );
   }
 
-  accept(offerId: string): Observable<VolunteerOffer> {
+  accept(offerId: string, associationId?: string): Observable<VolunteerOffer> {
+    let params = new HttpParams();
+    if (associationId) params = params.set('associationId', associationId);
     return this.http.patch<VolunteerOffer>(
       `${this.base}/${offerId}/accept`,
-      null
+      null,
+      { params }
     );
   }
 

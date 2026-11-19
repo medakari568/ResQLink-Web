@@ -20,12 +20,23 @@ export class RequestApi {
     return this.http.patch<AssistanceRequest>(`${this.base}/${id}/cancel`, null);
   }
 
+  delete(id: string, associationId: string): Observable<void> {
+    const params = new HttpParams().set('associationId', associationId);
+    return this.http.delete<void>(`${this.base}/${id}`, { params });
+  }
+
   getById(id: string): Observable<AssistanceRequest> {
     return this.http.get<AssistanceRequest>(`${this.base}/${id}`);
   }
 
   getAll(): Observable<AssistanceRequest[]> {
     return this.http.get<AssistanceRequest[]>(this.base);
+  }
+
+  getByAssociation(associationId: string): Observable<AssistanceRequest[]> {
+    return this.http.get<AssistanceRequest[]>(
+      `${this.base}/association/${associationId}`
+    );
   }
 
   getAvailable(): Observable<AssistanceRequest[]> {

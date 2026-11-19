@@ -1,9 +1,9 @@
 <div class="container page narrow">
-  <a class="back" [routerLink]="editing && id ? ['/beneficiary/requests', id] : '/beneficiary/requests'">Back</a>
+  <a class="back" [routerLink]="backLink">Back</a>
 
   <div class="page-head">
     <div>
-      <h1>{{ editing ? 'Edit your request' : 'Request help' }}</h1>
+      <h1>{{ editing ? 'Edit request' : (associationMode ? 'Create association request' : 'Request help') }}</h1>
       <p>{{ editing ? 'Volunteers will see the updated information straight away.' : 'Tell volunteers what you need. You can edit or cancel the request while it is open.' }}</p>
     </div>
   </div>
@@ -73,7 +73,7 @@
       </div>
 
       <div class="actions">
-        <a class="btn btn-outline" [routerLink]="editing && id ? ['/beneficiary/requests', id] : '/beneficiary/requests'">Cancel</a>
+        <a class="btn btn-outline" [routerLink]="backLink">Cancel</a>
         <button type="submit" class="btn btn-danger" [disabled]="saving()">
           @if (saving()) { <span class="spinner"></span> }
           {{ editing ? 'Save changes' : 'Publish request' }}

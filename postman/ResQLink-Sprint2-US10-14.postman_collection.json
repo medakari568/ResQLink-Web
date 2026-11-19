@@ -1,0 +1,594 @@
+{
+  "info": {
+    "_postman_id": "c1bba8f1-376f-4d24-8e02-9d62e8601014",
+    "name": "ResQLink Sprint 2 - US-10 to US-14",
+    "description": "Sequential API checks for request tracking, intervention status, confirmation/rating, association request management, and volunteer assignment. Run in order against local services after applying sprint-2-us10-14-migration.sql.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    { "key": "requestBaseUrl", "value": "http://localhost:8080" },
+    { "key": "offerBaseUrl", "value": "http://localhost:8081" },
+    { "key": "associationId", "value": "00000000-0000-4000-8000-000000000001" },
+    { "key": "wrongAssociationId", "value": "00000000-0000-4000-8000-000000000002" },
+    { "key": "associationName", "value": "Association Test Postman" },
+    { "key": "volunteerName", "value": "Volunteer Test Postman" },
+    { "key": "wrongVolunteerName", "value": "Someone Else" },
+    { "key": "requestId", "value": "" },
+    { "key": "offerId", "value": "" },
+    { "key": "interventionId", "value": "" },
+    { "key": "associationRequestId", "value": "" },
+    { "key": "associationOfferId", "value": "" },
+    { "key": "associationInterventionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "US-10/11 - Beneficiary request tracking and volunteer status",
+      "item": [
+        {
+          "name": "01 Create beneficiary request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman US-10 request\",\n  \"description\": \"Request created for the Sprint 2 workflow test.\",\n  \"location\": \"Bizerte\",\n  \"preferredDate\": \"2026-12-01\",\n  \"category\": \"GROCERIES\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('New request is OPEN', function () { pm.expect(body.status).to.eql('OPEN'); });",
+                  "if (body.id) pm.collectionVariables.set('requestId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Volunteer submits offer",
+          "request": {
+            "method": "POST",
+            "url": "{{offerBaseUrl}}/api/offers?requestId={{requestId}}&volunteerName={{volunteerName}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Offer created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Offer starts pending', function () { pm.expect(body.status).to.eql('PENDING'); });",
+                  "if (body.id) pm.collectionVariables.set('offerId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Beneficiary accepts offer",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/offers/{{offerId}}/accept"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Offer accepted with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Offer status is ACCEPTED', function () { pm.expect(pm.response.json().status).to.eql('ACCEPTED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Load intervention created by acceptance",
+          "request": {
+            "method": "GET",
+            "url": "{{offerBaseUrl}}/api/interventions/request/{{requestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Intervention list returned with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const interventions = pm.response.json();",
+                  "pm.test('One intervention is pending', function () { pm.expect(interventions.length).to.be.greaterThan(0); pm.expect(interventions[0].status).to.eql('PENDING'); });",
+                  "if (interventions.length && interventions[0].id) pm.collectionVariables.set('interventionId', interventions[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Reject status update from another volunteer",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/interventions/{{interventionId}}/status?status=IN_PROGRESS&volunteerName={{wrongVolunteerName}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unassigned volunteer is forbidden', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Assigned volunteer starts intervention",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/interventions/{{interventionId}}/status?status=IN_PROGRESS&volunteerName={{volunteerName}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Intervention started with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Status and start time are saved', function () { pm.expect(body.status).to.eql('IN_PROGRESS'); pm.expect(body.startedAt).to.not.be.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Reject repeated IN_PROGRESS transition",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/interventions/{{interventionId}}/status?status=IN_PROGRESS&volunteerName={{volunteerName}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid repeated transition is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Beneficiary sees request IN_PROGRESS",
+          "request": {
+            "method": "GET",
+            "url": "{{requestBaseUrl}}/api/requests/{{requestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request returned with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Request status reflects intervention progress', function () { pm.expect(pm.response.json().status).to.eql('IN_PROGRESS'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Assigned volunteer completes intervention",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/interventions/{{interventionId}}/status?status=COMPLETED&volunteerName={{volunteerName}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Intervention completed with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Completion is saved', function () { pm.expect(body.status).to.eql('COMPLETED'); pm.expect(body.completedAt).to.not.be.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Beneficiary sees request COMPLETED",
+          "request": {
+            "method": "GET",
+            "url": "{{requestBaseUrl}}/api/requests/{{requestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request returned with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Request status is COMPLETED', function () { pm.expect(pm.response.json().status).to.eql('COMPLETED'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-12 - Confirm help and rate volunteer",
+      "item": [
+        {
+          "name": "11 Reject rating outside 1-5",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 6,\n  \"comment\": \"Invalid rating test\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{offerBaseUrl}}/api/interventions/{{interventionId}}/confirmation"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid rating is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Confirm completed help and save rating",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Aide reçue, merci.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{offerBaseUrl}}/api/interventions/{{interventionId}}/confirmation"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Confirmation saved with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Confirmation and rating persisted', function () { pm.expect(body.beneficiaryConfirmed).to.eql(true); pm.expect(body.rating).to.eql(5); pm.expect(body.ratingComment).to.eql('Aide reçue, merci.'); pm.expect(body.confirmedAt).to.not.be.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 Prevent duplicate confirmation/rating",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Duplicate test\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{offerBaseUrl}}/api/interventions/{{interventionId}}/confirmation"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate confirmation is rejected', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Read volunteer rating summary",
+          "request": {
+            "method": "GET",
+            "url": "{{offerBaseUrl}}/api/interventions/rating-summary?volunteerName={{volunteerName}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rating summary returned with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Summary includes the saved rating', function () { pm.expect(body.count).to.be.greaterThan(0); pm.expect(body.average).to.be.within(1, 5); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-13 - Association request management",
+      "item": [
+        {
+          "name": "15 Create association request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman association request\",\n  \"description\": \"Association request for create/list/edit/delete tests.\",\n  \"location\": \"Bizerte\",\n  \"preferredDate\": \"2026-12-05\",\n  \"category\": \"CLOTHING\",\n  \"associationId\": \"{{associationId}}\",\n  \"associationName\": \"{{associationName}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Association request created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Request is linked to the association', function () { pm.expect(body.associationId).to.eql(pm.collectionVariables.get('associationId')); pm.expect(body.associationName).to.eql(pm.collectionVariables.get('associationName')); });",
+                  "if (body.id) pm.collectionVariables.set('associationRequestId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 List requests for association",
+          "request": {
+            "method": "GET",
+            "url": "{{requestBaseUrl}}/api/requests/association/{{associationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Association list returned with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const rows = pm.response.json();",
+                  "pm.test('Created request is in this association list', function () { pm.expect(rows.some(function (item) { return item.id === pm.collectionVariables.get('associationRequestId'); })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 Update association request",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Postman association request\",\n  \"description\": \"Updated association request for the Sprint 2 test.\",\n  \"location\": \"Bizerte\",\n  \"preferredDate\": \"2026-12-06\",\n  \"category\": \"CLOTHING\",\n  \"associationId\": \"{{associationId}}\",\n  \"associationName\": \"{{associationName}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests/{{associationRequestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Association request updated with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Updated title is returned', function () { pm.expect(pm.response.json().title).to.eql('Updated Postman association request'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 Reject deletion by another association",
+          "request": {
+            "method": "DELETE",
+            "url": "{{requestBaseUrl}}/api/requests/{{associationRequestId}}?associationId={{wrongAssociationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Other association is forbidden', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Delete own open association request",
+          "request": {
+            "method": "DELETE",
+            "url": "{{requestBaseUrl}}/api/requests/{{associationRequestId}}?associationId={{associationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Association request deleted with HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 Verify deleted request is hidden",
+          "request": {
+            "method": "GET",
+            "url": "{{requestBaseUrl}}/api/requests/{{associationRequestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Soft-deleted request returns HTTP 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-14 - Assign volunteer and create intervention",
+      "item": [
+        {
+          "name": "21 Create request for assignment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman assignment request\",\n  \"description\": \"Association request for the US-14 assignment test.\",\n  \"location\": \"Bizerte\",\n  \"preferredDate\": \"2026-12-10\",\n  \"category\": \"GROCERIES\",\n  \"associationId\": \"{{associationId}}\",\n  \"associationName\": \"{{associationName}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Assignment request created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "if (body.id) pm.collectionVariables.set('associationRequestId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 Volunteer offers help on association request",
+          "request": {
+            "method": "POST",
+            "url": "{{offerBaseUrl}}/api/offers?requestId={{associationRequestId}}&volunteerName={{volunteerName}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Offer created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "if (body.id) pm.collectionVariables.set('associationOfferId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 Reject assignment by wrong association",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/offers/{{associationOfferId}}/accept?associationId={{wrongAssociationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Wrong association cannot assign offer', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Assign volunteer through own association",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/offers/{{associationOfferId}}/accept?associationId={{associationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Assignment accepted with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Offer is accepted', function () { pm.expect(pm.response.json().status).to.eql('ACCEPTED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 Verify intervention links and association",
+          "request": {
+            "method": "GET",
+            "url": "{{offerBaseUrl}}/api/interventions/request/{{associationRequestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Intervention returned with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const rows = pm.response.json();",
+                  "const intervention = rows.find(function (item) { return item.offerId === pm.collectionVariables.get('associationOfferId'); });",
+                  "pm.test('Accepted offer has a linked intervention', function () { pm.expect(intervention).to.exist; });",
+                  "if (intervention) {",
+                  "  pm.test('Intervention is linked to request, volunteer, and association', function () { pm.expect(intervention.requestId).to.eql(pm.collectionVariables.get('associationRequestId')); pm.expect(intervention.volunteerName).to.eql(pm.collectionVariables.get('volunteerName')); pm.expect(intervention.associationId).to.eql(pm.collectionVariables.get('associationId')); pm.expect(intervention.status).to.eql('PENDING'); });",
+                  "  pm.collectionVariables.set('associationInterventionId', intervention.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 Prevent duplicate assignment",
+          "request": {
+            "method": "PATCH",
+            "url": "{{offerBaseUrl}}/api/offers/{{associationOfferId}}/accept?associationId={{associationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Repeated assignment is rejected', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

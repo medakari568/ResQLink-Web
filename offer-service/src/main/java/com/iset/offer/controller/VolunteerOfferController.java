@@ -43,10 +43,11 @@ public class VolunteerOfferController {
  // US-09: Beneficiary accepts an offer
     @PatchMapping("/{offerId}/accept")
     public ResponseEntity<VolunteerOffer> acceptOffer(
-            @PathVariable UUID offerId) {
+            @PathVariable UUID offerId,
+            @RequestParam(required = false) UUID associationId) {
 
         return ResponseEntity.ok(
-                offerService.acceptOffer(offerId));
+                offerService.acceptOffer(offerId, associationId));
     }
  // Volunteer withdraws a pending offer
     @PatchMapping("/{offerId}/withdraw")

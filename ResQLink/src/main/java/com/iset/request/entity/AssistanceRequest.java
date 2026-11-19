@@ -48,6 +48,15 @@ public class AssistanceRequest {
     @Column(nullable = false)
     private RequestCategory category;
 
+    @Column(name = "association_id")
+    private UUID associationId;
+
+    @Column(name = "association_name", length = 150)
+    private String associationName;
+
+    @Column(nullable = false)
+    private boolean deleted;
+
     public AssistanceRequest() {
     }
 
@@ -114,5 +123,29 @@ public class AssistanceRequest {
 
     public void setCategory(RequestCategory category) {
         this.category = category;
+    }
+
+    public UUID getAssociationId() {
+        return associationId;
+    }
+
+    public void setAssociationId(UUID associationId) {
+        this.associationId = associationId;
+    }
+
+    public String getAssociationName() {
+        return associationName;
+    }
+
+    public void setAssociationName(String associationName) {
+        this.associationName = associationName;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
     }
 }

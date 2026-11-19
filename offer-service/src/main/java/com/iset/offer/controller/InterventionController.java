@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.*;
 import com.iset.offer.entity.Intervention;
 import com.iset.offer.enums.InterventionStatus;
 import com.iset.offer.service.InterventionService;
+import com.iset.offer.dto.ConfirmHelpRequest;
+import com.iset.offer.dto.RatingSummary;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/interventions")
@@ -50,8 +53,25 @@ public class InterventionController {
     @PatchMapping("/{interventionId}/status")
     public ResponseEntity<Intervention> updateStatus(
             @PathVariable UUID interventionId,
-            @RequestParam InterventionStatus status) {
+            @RequestParam InterventionStatus status,
+            @RequestParam String volunteerName) {
         return ResponseEntity.ok(
-                interventionService.updateStatus(interventionId, status));
+                interventionService.updateStatus(
+                        interventionId, status, volunteerName));
+    }
+
+    @PostMapping("/{interventionId}/confirmation")
+    public ResponseEntity<Intervention> confirmHelp(
+            @PathVariable UUID interventionId,
+            @Valid @RequestBody ConfirmHelpRequest confirmation) {
+        return ResponseEntity.ok(
+                interventionService.confirmHelp(interventionId, confirmation));
+    }
+
+    @GetMapping("/rating-summary")
+    public ResponseEntity<RatingSummary> getRatingSummary(
+            @RequestParam String volunteerName) {
+        return ResponseEntity.ok(
+                interventionService.getRatingSummary(volunteerName));
     }
 }

@@ -1,6 +1,7 @@
 package com.iset.request.dto;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import com.iset.request.enums.RequestCategory;
 
@@ -29,6 +30,11 @@ public class CreateAssistanceRequestDto {
 
     @NotNull(message = "Category is required")
     private RequestCategory category;
+
+    private UUID associationId;
+
+    @Size(max = 150)
+    private String associationName;
 
     public CreateAssistanceRequestDto() {
     }
@@ -71,5 +77,21 @@ public class CreateAssistanceRequestDto {
 
     public void setCategory(RequestCategory category) {
         this.category = category;
+    }
+
+    public UUID getAssociationId() {
+        return associationId;
+    }
+
+    public void setAssociationId(UUID associationId) {
+        this.associationId = associationId;
+    }
+
+    public String getAssociationName() {
+        return associationName;
+    }
+
+    public void setAssociationName(String associationName) {
+        this.associationName = associationName;
     }
 }

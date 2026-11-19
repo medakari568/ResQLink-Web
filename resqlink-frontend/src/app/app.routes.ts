@@ -47,6 +47,27 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'association',
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'requests' },
+      {
+        path: 'requests',
+        title: 'Association request management – ResQLink',
+        loadComponent: () => import('./pages/association/requests.component').then(m => m.AssociationRequestsComponent)
+      },
+      {
+        path: 'requests/new',
+        title: 'Create association request – ResQLink',
+        loadComponent: () => import('./pages/beneficiary/request-form.component').then(m => m.RequestFormComponent)
+      },
+      {
+        path: 'requests/:id/edit',
+        title: 'Edit association request – ResQLink',
+        loadComponent: () => import('./pages/beneficiary/request-form.component').then(m => m.RequestFormComponent)
+      }
+    ]
+  },
+  {
     path: 'volunteers', title: 'Volunteers – ResQLink',
     loadComponent: () => import('./pages/volunteers/volunteers.component').then(m => m.VolunteersComponent)
   },

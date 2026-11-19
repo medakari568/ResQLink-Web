@@ -104,6 +104,40 @@
         </span>
       </li>
     </ol>
+
+    @if (progress.status === 'COMPLETED') {
+      <section class="confirm-help">
+        <h3>Confirm help received and rate your volunteer</h3>
+        @if (progress.beneficiaryConfirmed) {
+          <div class="notice notice-info">
+            <strong>Confirmed · {{ progress.rating }}/5</strong>
+            @if (progress.ratingComment) { <p>{{ progress.ratingComment }}</p> }
+            @if (progress.confirmedAt) {
+              <span class="muted">Confirmed {{ progress.confirmedAt | date: 'medium' }}</span>
+            }
+          </div>
+        } @else {
+          <p class="muted">Your rating is saved once with this confirmation.</p>
+          <label for="help-rating">Rating (1–5)</label>
+          <select id="help-rating" class="input" name="rating"
+                  [(ngModel)]="ratingValue">
+            <option [ngValue]="5">5 — Excellent</option>
+            <option [ngValue]="4">4 — Good</option>
+            <option [ngValue]="3">3 — Okay</option>
+            <option [ngValue]="2">2 — Poor</option>
+            <option [ngValue]="1">1 — Very poor</option>
+          </select>
+          <label for="help-rating-comment">Comment (optional)</label>
+          <textarea id="help-rating-comment" class="input" name="ratingComment"
+                    [(ngModel)]="ratingComment" maxlength="1000" rows="3"></textarea>
+          <button type="button" class="btn btn-primary"
+                  [disabled]="confirmingHelp() || ratingValue < 1 || ratingValue > 5"
+                  (click)="confirmHelp()">
+            {{ confirmingHelp() ? 'Saving...' : 'Confirm help and submit rating' }}
+          </button>
+        }
+      </section>
+    }
   } @else {
     <p class="muted">
       No intervention record is available for this accepted offer yet.

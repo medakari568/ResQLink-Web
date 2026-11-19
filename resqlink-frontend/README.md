@@ -1,5 +1,15 @@
 # ResQLink – Frontend (Angular 18)
 
+## Docker
+
+Depuis la racine du projet, lancer l’ensemble avec :
+
+```bash
+docker compose up --build
+```
+
+L’application sera disponible sur http://localhost:4200.
+
 ## Run
 1. Start `ResQLink` (request-service) on **8080** and `offer-service` on **8081**.
 2. In this folder:

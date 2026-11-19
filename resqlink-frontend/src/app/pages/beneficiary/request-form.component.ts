@@ -29,6 +29,7 @@ export class RequestFormComponent implements OnInit {
 
   readonly id = this.route.snapshot.paramMap.get('id');
   readonly editing = !!this.id;
+  readonly associationMode = this.router.url.startsWith('/association/');
   readonly loading = signal(this.editing);
   readonly saving = signal(false);
   readonly loadError = signal<string | null>(null);
@@ -41,7 +42,19 @@ export class RequestFormComponent implements OnInit {
     preferredDate: ['', [Validators.required]]
   });
 
+  get backLink(): string[] {
+    if (this.associationMode) return ['/association/requests'];
+    return this.editing && this.id
+      ? ['/beneficiary/requests', this.id]
+      : ['/beneficiary/requests'];
+  }
+
   ngOnInit(): void {
+    if (this.associationMode && !this.session.associationName().trim()) {
+      this.loadError.set('Set your association name before creating requests.');
+      this.loading.set(false);
+      return;
+    }
     if (!this.id) return;
     this.api.getById(this.id).subscribe({
       next: r => {
@@ -91,7 +104,11 @@ export class RequestFormComponent implements OnInit {
       title: v.title.trim(),
       description: v.description.trim(),
       location: v.location.trim(),
-      preferredDate: v.preferredDate
+      preferredDate: v.preferredDate,
+      ...(this.associationMode ? {
+        associationId: this.session.getOrCreateAssociationId(),
+        associationName: this.session.associationName().trim()
+      } : {})
     };
 
     this.saving.set(true);
@@ -100,7 +117,9 @@ export class RequestFormComponent implements OnInit {
       next: saved => {
         this.session.rememberRequest(saved.id);
         this.toast.success(this.editing ? 'Request updated.' : 'Request published.');
-        this.router.navigate(['/beneficiary/requests', saved.id]);
+        this.router.navigate(this.associationMode
+          ? ['/association/requests']
+          : ['/beneficiary/requests', saved.id]);
       },
       error: err => {
         this.saving.set(false);

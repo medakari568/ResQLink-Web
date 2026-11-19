@@ -4,12 +4,17 @@ package com.iset.offer.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.iset.offer.dto.ConfirmHelpRequest;
+import com.iset.offer.dto.RatingSummary;
 import com.iset.offer.entity.Intervention;
 import com.iset.offer.entity.VolunteerOffer;
 import com.iset.offer.enums.InterventionStatus;
@@ -19,15 +24,23 @@ import com.iset.offer.repository.InterventionRepository;
 public class InterventionService {
 
     private final InterventionRepository interventionRepository;
+    private final RestTemplate restTemplate;
+    private final String requestServiceUrl;
 
     public InterventionService(
-            InterventionRepository interventionRepository) {
+            InterventionRepository interventionRepository,
+            RestTemplate restTemplate,
+            @Value("${resqlink.request-service.url:http://localhost:8080}")
+            String requestServiceUrl) {
         this.interventionRepository = interventionRepository;
+        this.restTemplate = restTemplate;
+        this.requestServiceUrl = requestServiceUrl;
     }
 
     // Create an intervention after an offer is accepted
     @Transactional
-    public Intervention createIntervention(VolunteerOffer offer) {
+    public Intervention createIntervention(
+            VolunteerOffer offer, UUID associationId) {
 
         if (offer == null || offer.getStatus() !=
                 com.iset.offer.enums.OfferStatus.ACCEPTED) {
@@ -45,6 +58,7 @@ public class InterventionService {
                     intervention.setRequestId(offer.getRequestId());
                     intervention.setOfferId(offer.getId());
                     intervention.setVolunteerName(offer.getVolunteerName());
+                    intervention.setAssociationId(associationId);
                     intervention.setStatus(InterventionStatus.PENDING);
 
                     return interventionRepository.save(intervention);
@@ -78,13 +92,22 @@ public class InterventionService {
     @Transactional
     public Intervention updateStatus(
             UUID interventionId,
-            InterventionStatus newStatus) {
+            InterventionStatus newStatus,
+            String volunteerName) {
 
         Intervention intervention = interventionRepository
-                .findById(interventionId)
+                .findByIdForUpdate(interventionId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Intervention not found"));
+
+        if (volunteerName == null
+                || !intervention.getVolunteerName().equalsIgnoreCase(
+                        volunteerName.trim())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only the assigned volunteer can update this intervention");
+        }
 
         InterventionStatus currentStatus = intervention.getStatus();
 
@@ -110,8 +133,68 @@ public class InterventionService {
                     "Invalid intervention status transition");
         }
 
+        updateRequestStatus(intervention.getRequestId(), newStatus);
         intervention.setStatus(newStatus);
 
         return interventionRepository.save(intervention);
+    }
+
+    @Transactional
+    public Intervention confirmHelp(
+            UUID interventionId, ConfirmHelpRequest confirmation) {
+        Intervention intervention = interventionRepository
+                .findByIdForUpdate(interventionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Intervention not found"));
+        if (intervention.getStatus() != InterventionStatus.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Help can only be confirmed after the intervention is completed");
+        }
+        if (intervention.isBeneficiaryConfirmed()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This intervention has already been confirmed and rated");
+        }
+        if (confirmation.getRating() < 1 || confirmation.getRating() > 5) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Rating must be between 1 and 5");
+        }
+        intervention.setBeneficiaryConfirmed(true);
+        intervention.setRating(confirmation.getRating());
+        intervention.setRatingComment(
+                confirmation.getComment() == null
+                        ? null : confirmation.getComment().trim());
+        intervention.setConfirmedAt(LocalDateTime.now());
+        return interventionRepository.save(intervention);
+    }
+
+    @Transactional(readOnly = true)
+    public RatingSummary getRatingSummary(String volunteerName) {
+        if (volunteerName == null || volunteerName.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Volunteer name is required");
+        }
+        List<Integer> ratings = interventionRepository
+                .findByVolunteerName(volunteerName.trim()).stream()
+                .filter(Intervention::isBeneficiaryConfirmed)
+                .map(Intervention::getRating)
+                .filter(Objects::nonNull)
+                .toList();
+        double average = ratings.stream()
+                .mapToInt(Integer::intValue)
+                .average()
+                .orElse(0);
+        return new RatingSummary(average, ratings.size());
+    }
+
+    private void updateRequestStatus(
+            UUID requestId, InterventionStatus status) {
+        restTemplate.patchForObject(
+                requestServiceUrl + "/api/requests/" + requestId
+                        + "/status?status=" + status.name(),
+                null,
+                Object.class);
     }
 }

@@ -1,5 +1,10 @@
 export type RequestCategory = 'GROCERIES' | 'CLOTHING' | 'TUTORING' | 'OTHER';
-export type RequestStatus = 'OPEN' | 'ASSIGNED' | 'CANCELLED';
+export type RequestStatus =
+  | 'OPEN'
+  | 'ASSIGNED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'CANCELLED';
 export type OfferStatus =
   | 'PENDING'
   | 'ACCEPTED'
@@ -15,6 +20,9 @@ export interface AssistanceRequest {
   createdAt: string;
   status: RequestStatus;
   category: RequestCategory;
+  associationId: string | null;
+  associationName: string | null;
+  deleted: boolean;
 }
 
 export interface RequestPayload {
@@ -23,6 +31,8 @@ export interface RequestPayload {
   location: string;
   preferredDate: string;
   category: RequestCategory;
+  associationId?: string;
+  associationName?: string;
 }
 
 export interface VolunteerOffer {
@@ -82,8 +92,10 @@ export function categoryMeta(value: RequestCategory): CategoryMeta {
 }
 
 export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
-  OPEN: 'Open',
-  ASSIGNED: 'Assigned',
+  OPEN: 'Pending',
+  ASSIGNED: 'Pending',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
   CANCELLED: 'Cancelled'
 };
 
@@ -108,4 +120,14 @@ export interface Intervention {
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  associationId: string | null;
+  beneficiaryConfirmed: boolean;
+  rating: number | null;
+  ratingComment: string | null;
+  confirmedAt: string | null;
+}
+
+export interface RatingSummary {
+  average: number;
+  count: number;
 }

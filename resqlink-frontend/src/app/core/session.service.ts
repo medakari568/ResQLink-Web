@@ -8,7 +8,9 @@ export interface StoredOffer {
 const KEYS = {
   requests: 'resqlink.myRequestIds',
   offers: 'resqlink.myOffers',
-  name: 'resqlink.volunteerName'
+  name: 'resqlink.volunteerName',
+  associationId: 'resqlink.associationId',
+  associationName: 'resqlink.associationName'
 };
 
 /**
@@ -20,6 +22,23 @@ export class SessionService {
   readonly requestIds = signal<string[]>(this.read<string[]>(KEYS.requests, []));
   readonly offers = signal<StoredOffer[]>(this.read<StoredOffer[]>(KEYS.offers, []));
   readonly volunteerName = signal<string>(this.read<string>(KEYS.name, ''));
+  readonly associationId = signal<string>(this.read<string>(KEYS.associationId, ''));
+  readonly associationName = signal<string>(this.read<string>(KEYS.associationName, ''));
+
+  getOrCreateAssociationId(): string {
+    const stored = this.associationId();
+    if (stored) return stored;
+    const id = globalThis.crypto?.randomUUID?.()
+      ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    this.associationId.set(id);
+    this.write(KEYS.associationId, id);
+    return id;
+  }
+
+  setAssociationName(name: string): void {
+    this.associationName.set(name);
+    this.write(KEYS.associationName, name);
+  }
 
   rememberRequest(id: string): void {
     if (this.requestIds().includes(id)) return;
