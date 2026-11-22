@@ -1,0 +1,1456 @@
+{
+  "info": {
+    "_postman_id": "d834a489-790d-4ee8-a138-395ad8bb3019",
+    "name": "ResQLink Sprint 3 - US-19 to US-27",
+    "description": "Sequential QA and RBAC verification suite for Sprint 3 (US-19 through US-27): registration, JWT login, seeded account checks, forgot/reset password, profile management, association verification, cross-service RBAC on ResQLink (:8080) & offer-service (:8081), admin user governance, abuse reporting, and cross-service moderation soft-delete. Run the entire collection in order via Postman Collection Runner or Newman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    { "key": "authBaseUrl", "value": "http://localhost:8082" },
+    { "key": "requestBaseUrl", "value": "http://localhost:8080" },
+    { "key": "offerBaseUrl", "value": "http://localhost:8081" },
+    { "key": "adminToken", "value": "" },
+    { "key": "beneficiaryToken", "value": "" },
+    { "key": "volunteerToken", "value": "" },
+    { "key": "coordinatorToken", "value": "" },
+    { "key": "pendingCoordinatorToken", "value": "" },
+    { "key": "testBeneficiaryToken", "value": "" },
+    { "key": "testVolunteerToken", "value": "" },
+    { "key": "testCoordinatorToken", "value": "" },
+    { "key": "testSuffix", "value": "" },
+    { "key": "testBeneficiaryId", "value": "" },
+    { "key": "testBeneficiaryEmail", "value": "" },
+    { "key": "testVolunteerId", "value": "" },
+    { "key": "testVolunteerEmail", "value": "" },
+    { "key": "testCoordinatorId", "value": "" },
+    { "key": "testCoordinatorEmail", "value": "" },
+    { "key": "testCoordinatorAssociationId", "value": "" },
+    { "key": "testAssocRegNum", "value": "" },
+    { "key": "resetToken", "value": "" },
+    { "key": "futureDate", "value": "" },
+    { "key": "testRequestId", "value": "" },
+    { "key": "moderationTargetRequestId", "value": "" },
+    { "key": "testReportId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "US-19 - User Registration & Role Guardrails",
+      "item": [
+        {
+          "name": "01 Reject self-registration as ADMIN (403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Rogue Admin\",\n  \"email\": \"rogue.admin@resqlink.tn\",\n  \"password\": \"Admin123!\",\n  \"role\": \"ADMIN\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Self-registration as ADMIN is forbidden with HTTP 403', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Register Beneficiary account (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString();",
+                  "const future = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('testSuffix', suffix);",
+                  "pm.collectionVariables.set('testBeneficiaryEmail', 'ben.s3.' + suffix + '@resqlink.tn');",
+                  "pm.collectionVariables.set('testVolunteerEmail', 'vol.s3.' + suffix + '@resqlink.tn');",
+                  "pm.collectionVariables.set('testCoordinatorEmail', 'coord.s3.' + suffix + '@resqlink.tn');",
+                  "pm.collectionVariables.set('testAssocRegNum', 'RNA-TN-' + suffix);",
+                  "pm.collectionVariables.set('futureDate', future);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Beneficiary registered with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('JWT token and BENEFICIARY role returned', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('BENEFICIARY');",
+                  "});",
+                  "if (token) pm.collectionVariables.set('testBeneficiaryToken', token);",
+                  "const userId = user.id || user.userId || body.userId;",
+                  "if (userId) pm.collectionVariables.set('testBeneficiaryId', userId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Salma Ben Ali\",\n  \"email\": \"{{testBeneficiaryEmail}}\",\n  \"password\": \"User123!\",\n  \"role\": \"BENEFICIARY\",\n  \"phone\": \"+216 50 111 222\",\n  \"location\": \"Tunis\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "03 Reject duplicate email registration (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Duplicate Salma\",\n  \"email\": \"{{testBeneficiaryEmail}}\",\n  \"password\": \"User123!\",\n  \"role\": \"BENEFICIARY\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate email is rejected with HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Register Volunteer account (201)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Karim Mansouri\",\n  \"email\": \"{{testVolunteerEmail}}\",\n  \"password\": \"User123!\",\n  \"role\": \"VOLUNTEER\",\n  \"phone\": \"+216 52 333 444\",\n  \"location\": \"Bizerte\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Volunteer registered with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('JWT token and VOLUNTEER role returned', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('VOLUNTEER');",
+                  "});",
+                  "if (token) pm.collectionVariables.set('testVolunteerToken', token);",
+                  "const userId = user.id || user.userId || body.userId;",
+                  "if (userId) pm.collectionVariables.set('testVolunteerId', userId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Register Coordinator with PENDING association (201)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Yasmine Trabelsi\",\n  \"email\": \"{{testCoordinatorEmail}}\",\n  \"password\": \"User123!\",\n  \"role\": \"COORDINATOR\",\n  \"phone\": \"+216 54 777 888\",\n  \"location\": \"Bizerte\",\n  \"associationName\": \"Association Espoir {{testSuffix}}\",\n  \"registrationNumber\": \"{{testAssocRegNum}}\",\n  \"associationDescription\": \"Regional solidarity and emergency aid coordination.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Coordinator registered with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "const verified = user.associationVerified !== undefined ? user.associationVerified : (user.associationVerificationStatus !== undefined ? user.associationVerificationStatus === 'APPROVED' : body.associationVerified);",
+                  "pm.test('Coordinator starts with PENDING association (associationVerified = false)', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('COORDINATOR');",
+                  "  pm.expect(verified).to.eql(false);",
+                  "  if (user.associationVerificationStatus) pm.expect(user.associationVerificationStatus).to.eql('PENDING');",
+                  "});",
+                  "if (token) pm.collectionVariables.set('testCoordinatorToken', token);",
+                  "const userId = user.id || user.userId || body.userId;",
+                  "if (userId) pm.collectionVariables.set('testCoordinatorId', userId);",
+                  "const assocId = user.associationId || body.associationId || (user.association && user.association.id);",
+                  "if (assocId) pm.collectionVariables.set('testCoordinatorAssociationId', assocId);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-20 - Login, Seeded Demo Accounts & Auth Guards",
+      "item": [
+        {
+          "name": "06 Reject unauthenticated access to /api/users/me (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{authBaseUrl}}/api/users/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthenticated access to /api/users/me returns HTTP 401', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Reject login with invalid password (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"beneficiary@resqlink.tn\",\n  \"password\": \"WrongPassword!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid credentials return HTTP 401', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Login as seeded Beneficiary (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"beneficiary@resqlink.tn\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Seeded beneficiary login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('Token and BENEFICIARY role returned', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('BENEFICIARY');",
+                  "});",
+                  "if (token) pm.collectionVariables.set('beneficiaryToken', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Login as seeded Volunteer (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"volunteer@resqlink.tn\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Seeded volunteer login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('Token and VOLUNTEER role returned', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('VOLUNTEER');",
+                  "});",
+                  "if (token) pm.collectionVariables.set('volunteerToken', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Login as seeded Approved Coordinator (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"coordinator@resqlink.tn\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Seeded coordinator login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "const verified = user.associationVerified !== undefined ? user.associationVerified : (user.associationVerificationStatus !== undefined ? user.associationVerificationStatus === 'APPROVED' : body.associationVerified);",
+                  "pm.test('Seeded coordinator is APPROVED (associationVerified = true)', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('COORDINATOR');",
+                  "  pm.expect(verified).to.eql(true);",
+                  "  const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const claims = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64.parse(b64 + '==='.slice((b64.length + 3) % 4))));",
+                  "  pm.expect(claims.associationVerified).to.eql(true);",
+                  "});",
+                  "if (token) pm.collectionVariables.set('coordinatorToken', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Login as seeded Pending Coordinator (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pending.coord@resqlink.tn\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Seeded pending coordinator login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "const verified = user.associationVerified !== undefined ? user.associationVerified : (user.associationVerificationStatus !== undefined ? user.associationVerificationStatus === 'APPROVED' : body.associationVerified);",
+                  "pm.test('Seeded pending coordinator has associationVerified = false', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('COORDINATOR');",
+                  "  pm.expect(verified).to.eql(false);",
+                  "  const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const claims = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64.parse(b64 + '==='.slice((b64.length + 3) % 4))));",
+                  "  pm.expect(claims.associationVerified).to.eql(false);",
+                  "});",
+                  "if (token) pm.collectionVariables.set('pendingCoordinatorToken', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Login as seeded Admin (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@resqlink.tn\",\n  \"password\": \"Admin123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Seeded admin login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('Token and ADMIN role returned', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(user.role).to.eql('ADMIN');",
+                  "});",
+                  "if (token) pm.collectionVariables.set('adminToken', token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-21 - Forgot Password & Reset Password",
+      "item": [
+        {
+          "name": "13 Request password reset token (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testVolunteerEmail}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/forgot-password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Forgot-password returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Reset token and expiration are returned', function () {",
+                  "  pm.expect(body.resetToken).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(body.expiresAt).to.not.be.empty;",
+                  "});",
+                  "if (body.resetToken) pm.collectionVariables.set('resetToken', body.resetToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Reset password with token (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NewUser123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/reset-password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Password reset returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Confirmation message returned', function () {",
+                  "  pm.expect(body.message).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 Reject replay of used reset token (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"AnotherPass123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/reset-password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reused password reset token is rejected', function () {",
+                  "  pm.expect([400, 409, 410]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 Reject login with old password (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testVolunteerEmail}}\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Old password no longer authenticates (HTTP 401)', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 Login with new password succeeds (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testVolunteerEmail}}\",\n  \"password\": \"NewUser123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login with new password returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('Fresh JWT issued after password reset', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "});",
+                  "if (token) pm.collectionVariables.set('testVolunteerToken', token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-22 - User Profile Management & Public Profile",
+      "item": [
+        {
+          "name": "18 Get authenticated profile GET /api/users/me (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{testBeneficiaryToken}}" }],
+            "url": "{{authBaseUrl}}/api/users/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Current user profile returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Profile email matches authenticated beneficiary', function () {",
+                  "  pm.expect(body.email).to.eql(pm.collectionVariables.get('testBeneficiaryEmail'));",
+                  "  pm.expect(body.role).to.eql('BENEFICIARY');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Update authenticated profile PUT /api/users/me (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{testBeneficiaryToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Salma Ben Ali Updated\",\n  \"phone\": \"+216 55 999 000\",\n  \"location\": \"Ariana\",\n  \"bio\": \"Verified community member updating profile details.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/users/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Profile update returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('Updated fullName and refreshed AuthResponse returned', function () {",
+                  "  pm.expect(user.fullName).to.eql('Salma Ben Ali Updated');",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "});",
+                  "if (token) pm.collectionVariables.set('testBeneficiaryToken', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 View public user profile GET /api/users/{id}/public (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{volunteerToken}}" }],
+            "url": "{{authBaseUrl}}/api/users/{{testBeneficiaryId}}/public"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Public profile returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Public profile exposes safe fields and omits passwordHash', function () {",
+                  "  pm.expect(body.fullName).to.eql('Salma Ben Ali Updated');",
+                  "  pm.expect(body.passwordHash).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-24 & US-25 - Association Verification & ResQLink JWT RBAC",
+      "item": [
+        {
+          "name": "21 Unverified Coordinator blocked from POST /api/requests (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{testCoordinatorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Winter blankets drive\",\n  \"description\": \"Community distribution of warm blankets in Bizerte.\",\n  \"location\": \"Bizerte\",\n  \"preferredDate\": \"{{futureDate}}\",\n  \"category\": \"CLOTHING\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unverified coordinator is forbidden from creating requests (HTTP 403)', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 Unauthenticated POST /api/requests rejected (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Anonymous request\",\n  \"description\": \"Should be rejected without JWT.\",\n  \"location\": \"Tunis\",\n  \"preferredDate\": \"{{futureDate}}\",\n  \"category\": \"OTHER\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthenticated request creation returns HTTP 401', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 Volunteer blocked from creating request POST /api/requests (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{volunteerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Volunteer unauthorized request\",\n  \"description\": \"Volunteers cannot publish beneficiary requests.\",\n  \"location\": \"Tunis\",\n  \"preferredDate\": \"{{futureDate}}\",\n  \"category\": \"GROCERIES\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Volunteer role is forbidden from POST /api/requests (HTTP 403)', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Admin lists PENDING associations (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{authBaseUrl}}/api/admin/associations?status=PENDING"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin associations queue returned with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const rows = pm.response.json();",
+                  "const regNum = pm.collectionVariables.get('testAssocRegNum');",
+                  "const storedId = pm.collectionVariables.get('testCoordinatorAssociationId');",
+                  "const match = rows.find(function (a) { return a.registrationNumber === regNum || (storedId && a.id === storedId); });",
+                  "pm.test('Newly registered PENDING association appears in admin queue', function () {",
+                  "  pm.expect(match).to.exist;",
+                  "});",
+                  "if (match && match.id) pm.collectionVariables.set('testCoordinatorAssociationId', match.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 Admin approves Coordinator association (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVED\",\n  \"note\": \"Registration number and governance documents verified by Admin.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/admin/associations/{{testCoordinatorAssociationId}}/verify"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Association verification returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const vStatus = body.verificationStatus || body.status;",
+                  "pm.test('Association verificationStatus is now APPROVED', function () {",
+                  "  pm.expect(vStatus).to.eql('APPROVED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 Verified Coordinator re-logins and gets associationVerified=true (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testCoordinatorEmail}}\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Verified coordinator login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const user = body.user || body;",
+                  "const token = body.token || body.accessToken;",
+                  "const verified = user.associationVerified !== undefined ? user.associationVerified : (user.associationVerificationStatus !== undefined ? user.associationVerificationStatus === 'APPROVED' : body.associationVerified);",
+                  "pm.test('Fresh JWT reflects associationVerified = true', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.be.empty;",
+                  "  pm.expect(verified).to.eql(true);",
+                  "  const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const claims = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64.parse(b64 + '==='.slice((b64.length + 3) % 4))));",
+                  "  pm.expect(claims.associationVerified).to.eql(true);",
+                  "});",
+                  "if (token) pm.collectionVariables.set('testCoordinatorToken', token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 Verified Coordinator creates request POST /api/requests (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{testCoordinatorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Winter blankets drive\",\n  \"description\": \"Community distribution of warm blankets in Bizerte.\",\n  \"location\": \"Bizerte\",\n  \"preferredDate\": \"{{futureDate}}\",\n  \"category\": \"CLOTHING\",\n  \"associationId\": \"{{testCoordinatorAssociationId}}\",\n  \"associationName\": \"Association Espoir {{testSuffix}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Verified coordinator creates request with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Request starts OPEN and belongs to coordinator association', function () {",
+                  "  pm.expect(body.status).to.eql('OPEN');",
+                  "  pm.expect(body.associationId).to.eql(pm.collectionVariables.get('testCoordinatorAssociationId'));",
+                  "});",
+                  "if (body.id) pm.collectionVariables.set('testRequestId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 Authenticated Beneficiary creates request for moderation test (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{beneficiaryToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Flagged solicitation test request\",\n  \"description\": \"Request created to verify US-26 reporting and US-27 moderation soft-delete.\",\n  \"location\": \"Tunis\",\n  \"preferredDate\": \"{{futureDate}}\",\n  \"category\": \"GROCERIES\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{requestBaseUrl}}/api/requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Beneficiary request created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Request status is OPEN', function () { pm.expect(body.status).to.eql('OPEN'); });",
+                  "if (body.id) pm.collectionVariables.set('moderationTargetRequestId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 Check Volunteer rating summary on offer-service (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{volunteerToken}}" }],
+            "url": "{{offerBaseUrl}}/api/interventions/rating-summary?volunteerName=Karim%20Mansouri"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Offer-service rating summary returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Summary structure contains average and count', function () {",
+                  "  pm.expect(body).to.have.property('average');",
+                  "  pm.expect(body).to.have.property('count');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-23 & US-25 - Admin User Governance & Account Status",
+      "item": [
+        {
+          "name": "30 Non-admin blocked from GET /api/admin/users (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{volunteerToken}}" }],
+            "url": "{{authBaseUrl}}/api/admin/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-admin caller is forbidden from /api/admin/users (HTTP 403)', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 Admin searches users by role, status, and query (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{authBaseUrl}}/api/admin/users?role=BENEFICIARY&status=ACTIVE&search={{testBeneficiaryEmail}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin users search returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const rows = pm.response.json();",
+                  "const targetId = pm.collectionVariables.get('testBeneficiaryId');",
+                  "pm.test('Search result includes registered test beneficiary', function () {",
+                  "  pm.expect(rows.some(function (u) { return u.id === targetId || u.email === pm.collectionVariables.get('testBeneficiaryEmail'); })).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 Admin assigns VOLUNTEER role to test user (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"VOLUNTEER\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/admin/users/{{testBeneficiaryId}}/role"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin role assignment returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('User role updated to VOLUNTEER', function () { pm.expect(pm.response.json().role).to.eql('VOLUNTEER'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 Admin restores BENEFICIARY role to test user (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"BENEFICIARY\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/admin/users/{{testBeneficiaryId}}/role"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin restores role with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('User role restored to BENEFICIARY', function () { pm.expect(pm.response.json().role).to.eql('BENEFICIARY'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 Admin suspends test user (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUSPENDED\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/admin/users/{{testBeneficiaryId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin suspends user with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const acctStatus = body.accountStatus || body.status;",
+                  "pm.test('User accountStatus is SUSPENDED', function () { pm.expect(acctStatus).to.eql('SUSPENDED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35 Suspended user blocked from login (403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testBeneficiaryEmail}}\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Suspended user cannot log in (HTTP 403)', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 Admin reactivates suspended test user (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/admin/users/{{testBeneficiaryId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin reactivates user with HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const acctStatus = body.accountStatus || body.status;",
+                  "pm.test('User accountStatus is ACTIVE', function () { pm.expect(acctStatus).to.eql('ACTIVE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 Reactivated user login succeeds (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testBeneficiaryEmail}}\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reactivated user login returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const token = body.token || body.accessToken;",
+                  "pm.test('JWT token returned for reactivated user', function () { pm.expect(token).to.be.a('string').and.not.be.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-26 - Abuse Reporting & Validation",
+      "item": [
+        {
+          "name": "38 Reject self-reporting own user account (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{testVolunteerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"USER\",\n  \"targetId\": \"{{testVolunteerId}}\",\n  \"reason\": \"HARASSMENT\",\n  \"details\": \"Self-report validation check.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Self-report is rejected with HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 Volunteer submits abuse report against request (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{volunteerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"REQUEST\",\n  \"targetId\": \"{{moderationTargetRequestId}}\",\n  \"reason\": \"FRAUD\",\n  \"details\": \"Suspicious duplicate solicitation observed during volunteer screening.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Abuse report created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Report starts OPEN with expected target and reason', function () {",
+                  "  pm.expect(body.status).to.eql('OPEN');",
+                  "  pm.expect(body.targetType).to.eql('REQUEST');",
+                  "  pm.expect(body.targetId).to.eql(pm.collectionVariables.get('moderationTargetRequestId'));",
+                  "  pm.expect(body.reason).to.eql('FRAUD');",
+                  "});",
+                  "if (body.id) pm.collectionVariables.set('testReportId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40 Block duplicate OPEN report on same target (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{volunteerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"REQUEST\",\n  \"targetId\": \"{{moderationTargetRequestId}}\",\n  \"reason\": \"SPAM\",\n  \"details\": \"Duplicate open report by same reporter.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate open report is rejected with HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41 Volunteer lists own submitted reports GET /api/reports/my (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{volunteerToken}}" }],
+            "url": "{{authBaseUrl}}/api/reports/my"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('My reports list returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const rows = pm.response.json();",
+                  "const reportId = pm.collectionVariables.get('testReportId');",
+                  "pm.test('Submitted report is present in caller history', function () {",
+                  "  pm.expect(rows.some(function (r) { return r.id === reportId; })).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-27 - Admin Moderation Resolution & Cross-Service Removal",
+      "item": [
+        {
+          "name": "42 Non-admin blocked from admin reports queue (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{volunteerToken}}" }],
+            "url": "{{authBaseUrl}}/api/admin/reports?status=OPEN"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-admin is forbidden from /api/admin/reports (HTTP 403)', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43 Admin lists OPEN moderation reports (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{authBaseUrl}}/api/admin/reports?status=OPEN"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin OPEN reports queue returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const rows = pm.response.json();",
+                  "const reportId = pm.collectionVariables.get('testReportId');",
+                  "pm.test('Flagged report appears in OPEN moderation queue', function () {",
+                  "  pm.expect(rows.some(function (r) { return r.id === reportId; })).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44 Non-admin blocked from ResQLink /moderate-remove (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{volunteerToken}}" }],
+            "url": "{{requestBaseUrl}}/api/requests/{{moderationTargetRequestId}}/moderate-remove"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-admin cannot invoke ResQLink moderate-remove (HTTP 403)', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "45 Admin resolves report with ACTION_TAKEN and REQUEST_REMOVED (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolution\": \"ACTION_TAKEN\",\n  \"action\": \"REQUEST_REMOVED\",\n  \"adminNote\": \"Confirmed fraudulent solicitation; soft-deleted via ResQLink moderation hook.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/admin/reports/{{testReportId}}/resolve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Report resolution returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Report resolved with ACTION_TAKEN and REQUEST_REMOVED', function () {",
+                  "  pm.expect(body.status).to.eql('ACTION_TAKEN');",
+                  "  pm.expect(body.actionTaken).to.eql('REQUEST_REMOVED');",
+                  "  pm.expect(body.resolvedAt).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "46 Verify moderated request returns 404 on ResQLink (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{volunteerToken}}" }],
+            "url": "{{requestBaseUrl}}/api/requests/{{moderationTargetRequestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Moderated soft-deleted request returns HTTP 404 on ResQLink', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47 Admin soft-deletes temporary test user DELETE /api/admin/users/{id} (200/204)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{authBaseUrl}}/api/admin/users/{{testBeneficiaryId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin soft-deletes user with HTTP 200 or 204', function () {",
+                  "  pm.expect([200, 204]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "48 Soft-deleted user blocked from login (403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testBeneficiaryEmail}}\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{authBaseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deleted user account is blocked from login (HTTP 403)', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

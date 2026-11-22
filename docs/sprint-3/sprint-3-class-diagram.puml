@@ -1,0 +1,281 @@
+@startuml ResQLink_Sprint3_Class_Diagram
+title ResQLink - Sprint 3 Domain Class Diagram (Auth, RBAC, Association Verification & Moderation)
+
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam nodesep 55
+skinparam ranksep 65
+
+package "auth-service Domain (Sprint 3)" {
+
+  class User {
+    - id : UUID
+    - fullName : String
+    - email : String
+    - passwordHash : String
+    - phone : String
+    - location : String
+    - bio : String
+    - role : UserRole
+    - accountStatus : AccountStatus
+    - createdAt : LocalDateTime
+    - updatedAt : LocalDateTime
+    --
+    + isActive() : boolean
+    + canLogin() : boolean
+    + isAdmin() : boolean
+    + isCoordinator() : boolean
+    + updateProfile(fullName : String, phone : String, location : String, bio : String) : void
+    + changePassword(passwordHash : String) : void
+    + assignRole(role : UserRole) : void
+    + suspend() : void
+    + activate() : void
+    + softDelete() : void
+  }
+
+  class Association {
+    - id : UUID
+    - name : String
+    - registrationNumber : String
+    - description : String
+    - verificationStatus : VerificationStatus
+    - verificationNote : String
+    - verifiedByUserId : UUID
+    - verifiedAt : LocalDateTime
+    - createdAt : LocalDateTime
+    --
+    + isApproved() : boolean
+    + isPending() : boolean
+    + approve(adminId : UUID, note : String) : void
+    + reject(adminId : UUID, note : String) : void
+  }
+
+  class PasswordResetToken {
+    - id : UUID
+    - token : String
+    - expiresAt : LocalDateTime
+    - used : boolean
+    - createdAt : LocalDateTime
+    --
+    + isExpired(now : LocalDateTime) : boolean
+    + isUsable(now : LocalDateTime) : boolean
+    + markUsed() : void
+  }
+
+  class ModerationReport {
+    - id : UUID
+    - reporterId : UUID
+    - reporterName : String
+    - targetType : ReportTargetType
+    - targetId : UUID
+    - reason : ReportReason
+    - details : String
+    - status : ReportStatus
+    - actionTaken : ModerationAction
+    - adminNote : String
+    - resolvedByAdminId : UUID
+    - createdAt : LocalDateTime
+    - resolvedAt : LocalDateTime
+    --
+    + isOpen() : boolean
+    + markUnderReview() : void
+    + resolve(adminId : UUID, resolution : ReportStatus, action : ModerationAction, note : String) : void
+    + dismiss(adminId : UUID, note : String) : void
+  }
+
+  enum UserRole <<enumeration>> {
+    BENEFICIARY
+    VOLUNTEER
+    COORDINATOR
+    ADMIN
+    --
+    + isSelfRegistrable() : boolean
+  }
+
+  enum AccountStatus <<enumeration>> {
+    ACTIVE
+    SUSPENDED
+    DELETED
+    --
+    + allowsLogin() : boolean
+  }
+
+  enum VerificationStatus <<enumeration>> {
+    PENDING
+    APPROVED
+    REJECTED
+    --
+    + allowsRequestPublishing() : boolean
+  }
+
+  enum ReportTargetType <<enumeration>> {
+    REQUEST
+    USER
+  }
+
+  enum ReportReason <<enumeration>> {
+    SPAM
+    FRAUD
+    HARASSMENT
+    INAPPROPRIATE_CONTENT
+    FAKE_ACCOUNT
+    OTHER
+  }
+
+  enum ReportStatus <<enumeration>> {
+    OPEN
+    UNDER_REVIEW
+    ACTION_TAKEN
+    DISMISSED
+    --
+    + isTerminal() : boolean
+  }
+
+  enum ModerationAction <<enumeration>> {
+    NONE
+    REQUEST_REMOVED
+    USER_SUSPENDED
+    WARNING_ISSUED
+  }
+
+  ' Core Sprint 3 Intra-Service Associations (vertical orientation, explicit cardinalities)
+  User "0..*" --> "0..1" Association : coordinator belongs to >
+  User "0..1" --> "0..*" Association : admin verifies >
+  User "1" *-- "0..*" PasswordResetToken : owns >
+  User "1" --> "0..*" ModerationReport : reporter submits >
+  User "0..1" --> "0..*" ModerationReport : admin resolves >
+  ModerationReport "0..*" ..> "0..1" User : <<UUID ref>> targetId (USER)
+
+  ' Clean enum layout alignment without spaghetti dependency arrows
+  PasswordResetToken -[hidden]down- UserRole
+  Association -[hidden]down- VerificationStatus
+  ModerationReport -[hidden]down- ReportTargetType
+  UserRole -[hidden]right- AccountStatus
+  AccountStatus -[hidden]right- VerificationStatus
+  ReportTargetType -[hidden]right- ReportReason
+  ReportReason -[hidden]right- ReportStatus
+  ReportStatus -[hidden]right- ModerationAction
+}
+
+package "Cross-Service Entities (Sprints 1 & 2)" {
+
+  class AssistanceRequest <<external>> {
+    - id : UUID
+    - title : String
+    - description : String
+    - location : String
+    - preferredDate : LocalDate
+    - createdAt : LocalDateTime
+    - status : RequestStatus
+    - category : RequestCategory
+    - associationId : UUID
+    - associationName : String
+    - beneficiaryKey : String
+    - deleted : boolean
+    --
+    + isOpen() : boolean
+    + assign() : void
+    + cancel() : void
+    + updateProgress(status : RequestStatus) : void
+    + moderateRemove() : void
+  }
+
+  class VolunteerOffer <<external>> {
+    - id : UUID
+    - volunteerName : String
+    - volunteerKey : String
+    - offeredAt : LocalDateTime
+    - requestId : UUID
+    - status : OfferStatus
+    --
+    + isPending() : boolean
+    + accept() : void
+    + reject() : void
+    + withdraw() : void
+  }
+
+  class Intervention <<external>> {
+    - id : UUID
+    - requestId : UUID
+    - offerId : UUID
+    - volunteerName : String
+    - status : InterventionStatus
+    - createdAt : LocalDateTime
+    - startedAt : LocalDateTime
+    - completedAt : LocalDateTime
+    - associationId : UUID
+    - beneficiaryKey : String
+    - volunteerKey : String
+    - beneficiaryConfirmed : boolean
+    - rating : Integer
+    - ratingComment : String
+    - confirmedAt : LocalDateTime
+    --
+    + start() : void
+    + complete() : void
+    + confirmAndRate(rating : Integer, comment : String) : void
+  }
+
+  enum RequestStatus <<enumeration>> {
+    OPEN
+    CANCELLED
+    ASSIGNED
+    IN_PROGRESS
+    COMPLETED
+  }
+
+  enum RequestCategory <<enumeration>> {
+    GROCERIES
+    CLOTHING
+    TUTORING
+    OTHER
+  }
+
+  enum OfferStatus <<enumeration>> {
+    PENDING
+    ACCEPTED
+    REJECTED
+    WITHDRAWN
+  }
+
+  enum InterventionStatus <<enumeration>> {
+    PENDING
+    IN_PROGRESS
+    COMPLETED
+  }
+
+  AssistanceRequest "1" ..> "0..*" VolunteerOffer : <<UUID ref>> requestId >
+  AssistanceRequest "1" ..> "0..1" Intervention : <<UUID ref>> requestId >
+  VolunteerOffer "1" ..> "0..1" Intervention : <<UUID ref>> offerId >
+
+  AssistanceRequest -[hidden]down- RequestStatus
+  RequestStatus -[hidden]right- RequestCategory
+  VolunteerOffer -[hidden]down- OfferStatus
+  Intervention -[hidden]down- InterventionStatus
+}
+
+' Cross-service logical UUID references from auth-service to ResQLink (:8080) & offer-service (:8081)
+User "1" ..> "0..*" AssistanceRequest : <<UUID ref>> beneficiaryKey
+Association "0..1" ..> "0..*" AssistanceRequest : <<UUID ref>> associationId
+User "1" ..> "0..*" VolunteerOffer : <<UUID ref>> volunteerKey
+ModerationReport "0..*" ..> "0..1" AssistanceRequest : <<UUID ref>> targetId (REQUEST)
+
+note as Sprint3Rules
+  **Sprint 3 Domain & RBAC Invariants**
+  1. Public registration allows BENEFICIARY, VOLUNTEER, COORDINATOR only (ADMIN -> HTTP 403).
+  2. COORDINATOR registration creates an Association in PENDING status; only APPROVED coordinators
+     can publish or manage association requests on ResQLink (:8080) (PENDING/REJECTED -> HTTP 403).
+  3. SUSPENDED or DELETED users are denied login (HTTP 403) and cannot obtain fresh JWTs.
+  4. PasswordResetToken is single-use (used = true) and strictly valid prior to expiresAt.
+  5. ModerationReport forbids self-reporting (HTTP 400) and duplicate OPEN reports by the same
+     reporter on the same target (HTTP 409).
+  6. Resolving a report with ACTION_TAKEN + REQUEST_REMOVED invokes
+     PATCH /api/requests/{targetId}/moderate-remove (ROLE_ADMIN) on ResQLink (:8080) to soft-delete.
+end note
+
+Intervention -[hidden]down- Sprint3Rules
+
+@enduml
