@@ -19,6 +19,7 @@ import com.iset.offer.entity.Intervention;
 import com.iset.offer.entity.VolunteerOffer;
 import com.iset.offer.enums.InterventionStatus;
 import com.iset.offer.repository.InterventionRepository;
+import com.iset.offer.security.AuthenticatedUser;
 
 @Service
 public class InterventionService {
@@ -111,6 +112,15 @@ public class InterventionService {
             UUID interventionId,
             InterventionStatus newStatus,
             String volunteerName) {
+        return updateStatus(interventionId, newStatus, volunteerName, null);
+    }
+
+    @Transactional
+    public Intervention updateStatus(
+            UUID interventionId,
+            InterventionStatus newStatus,
+            String volunteerName,
+            AuthenticatedUser caller) {
 
         Intervention intervention = interventionRepository
                 .findByIdForUpdate(interventionId)
@@ -118,13 +128,7 @@ public class InterventionService {
                         HttpStatus.NOT_FOUND,
                         "Intervention not found"));
 
-        if (volunteerName == null
-                || !intervention.getVolunteerName().equalsIgnoreCase(
-                        volunteerName.trim())) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Only the assigned volunteer can update this intervention");
-        }
+        verifyAssignedVolunteer(intervention, volunteerName, caller);
 
         InterventionStatus currentStatus = intervention.getStatus();
 
@@ -178,11 +182,30 @@ public class InterventionService {
     @Transactional
     public Intervention confirmHelp(
             UUID interventionId, ConfirmHelpRequest confirmation) {
+        return confirmHelp(interventionId, confirmation, null);
+    }
+
+    @Transactional
+    public Intervention confirmHelp(
+            UUID interventionId,
+            ConfirmHelpRequest confirmation,
+            AuthenticatedUser caller) {
         Intervention intervention = interventionRepository
                 .findByIdForUpdate(interventionId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Intervention not found"));
+        if (caller != null && !caller.isAdmin()) {
+            boolean ownsByBeneficiary = caller.userId().toString()
+                    .equals(intervention.getBeneficiaryKey());
+            boolean ownsByAssociation = caller.associationId() != null
+                    && caller.associationId().equals(intervention.getAssociationId());
+            if (!ownsByBeneficiary && !ownsByAssociation) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Only the beneficiary or association owner can confirm this intervention");
+            }
+        }
         if (intervention.getStatus() != InterventionStatus.COMPLETED) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -223,6 +246,41 @@ public class InterventionService {
                 .average()
                 .orElse(0);
         return new RatingSummary(average, ratings.size());
+    }
+
+    private void verifyAssignedVolunteer(
+            Intervention intervention,
+            String volunteerName,
+            AuthenticatedUser caller) {
+        if (caller == null) {
+            if (volunteerName == null
+                    || !intervention.getVolunteerName().equalsIgnoreCase(volunteerName.trim())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Only the assigned volunteer can update this intervention");
+            }
+            return;
+        }
+        if (caller.isAdmin()) {
+            return;
+        }
+        if (intervention.getVolunteerKey() != null && !intervention.getVolunteerKey().isBlank()) {
+            if (!caller.userId().toString().equals(intervention.getVolunteerKey())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Only the assigned volunteer can update this intervention");
+            }
+            return;
+        }
+        String candidateName = caller.fullName() != null && !caller.fullName().isBlank()
+                ? caller.fullName().trim()
+                : (volunteerName == null ? null : volunteerName.trim());
+        if (candidateName == null
+                || !intervention.getVolunteerName().equalsIgnoreCase(candidateName)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only the assigned volunteer can update this intervention");
+        }
     }
 
     private void updateRequestStatus(

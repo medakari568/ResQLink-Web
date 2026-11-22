@@ -14,6 +14,7 @@ import com.iset.request.entity.AssistanceRequest;
 import com.iset.request.enums.RequestCategory;
 import com.iset.request.enums.RequestStatus;
 import com.iset.request.repository.AssistanceRequestRepository;
+import com.iset.request.security.AuthenticatedUser;
 
 @Service
 public class AssistanceRequestService {
@@ -27,6 +28,13 @@ public class AssistanceRequestService {
 
     @Transactional
     public AssistanceRequest createRequest(CreateAssistanceRequestDto dto) {
+        return createRequest(dto, null);
+    }
+
+    @Transactional
+    public AssistanceRequest createRequest(
+            CreateAssistanceRequestDto dto, AuthenticatedUser caller) {
+        bindCallerIdentityForCreate(dto, caller);
         validateAssociation(dto);
         AssistanceRequest request = new AssistanceRequest();
         applyDetails(request, dto);
@@ -39,8 +47,19 @@ public class AssistanceRequestService {
     @Transactional
     public AssistanceRequest updateRequest(
             UUID id, CreateAssistanceRequestDto dto) {
+        return updateRequest(id, dto, null);
+    }
+
+    @Transactional
+    public AssistanceRequest updateRequest(
+            UUID id, CreateAssistanceRequestDto dto, AuthenticatedUser caller) {
         AssistanceRequest request = getRequestForUpdate(id);
-        requireAssociationOwner(request, dto.getAssociationId());
+        if (caller == null) {
+            requireAssociationOwner(request, dto.getAssociationId());
+        } else {
+            requireCallerOwnsRequest(request, caller);
+            preserveOwnershipForUpdate(request, dto, caller);
+        }
         requireOpen(request, "Only open requests can be updated");
         validateAssociation(dto);
         applyDetails(request, dto);
@@ -54,7 +73,15 @@ public class AssistanceRequestService {
 
     @Transactional
     public AssistanceRequest cancelRequest(UUID id) {
+        return cancelRequest(id, null);
+    }
+
+    @Transactional
+    public AssistanceRequest cancelRequest(UUID id, AuthenticatedUser caller) {
         AssistanceRequest request = getRequestForUpdate(id);
+        if (caller != null) {
+            requireCallerOwnsRequest(request, caller);
+        }
         requireOpen(request, "Only open requests can be cancelled");
         request.setStatus(RequestStatus.CANCELLED);
         return requestRepository.save(request);
@@ -62,11 +89,37 @@ public class AssistanceRequestService {
 
     @Transactional
     public void deleteAssociationRequest(UUID id, UUID associationId) {
+        deleteRequest(id, associationId, null);
+    }
+
+    @Transactional
+    public void deleteRequest(UUID id, UUID associationId, AuthenticatedUser caller) {
         AssistanceRequest request = getRequestForUpdate(id);
-        requireAssociationOwner(request, associationId);
+        if (caller == null) {
+            requireAssociationOwner(request, associationId);
+        } else {
+            requireCallerOwnsRequest(request, caller);
+            if (!caller.isAdmin()
+                    && associationId != null
+                    && !associationId.equals(request.getAssociationId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "This request does not belong to the selected association");
+            }
+        }
         requireOpen(request, "Only open requests can be deleted");
         request.setDeleted(true);
         requestRepository.save(request);
+    }
+
+    @Transactional
+    public AssistanceRequest moderateRemoveRequest(UUID id) {
+        AssistanceRequest request = getRequestForUpdate(id);
+        request.setDeleted(true);
+        if (request.getStatus() == RequestStatus.OPEN) {
+            request.setStatus(RequestStatus.CANCELLED);
+        }
+        return requestRepository.save(request);
     }
 
     @Transactional(readOnly = true)
@@ -182,6 +235,91 @@ public class AssistanceRequestService {
     private String normalizedKey(String key) {
         if (key == null || key.isBlank()) return null;
         return key.trim();
+    }
+
+    private void bindCallerIdentityForCreate(
+            CreateAssistanceRequestDto dto, AuthenticatedUser caller) {
+        if (caller == null) {
+            return;
+        }
+        if (caller.isBeneficiary()) {
+            dto.setBeneficiaryKey(caller.userId().toString());
+            dto.setAssociationId(null);
+            dto.setAssociationName(null);
+        } else if (caller.isCoordinator()) {
+            if (!caller.associationVerified()) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Your association must be verified by an administrator before publishing requests");
+            }
+            if (caller.associationId() == null || caller.associationName() == null
+                    || caller.associationName().isBlank()) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Coordinator account has no linked association");
+            }
+            dto.setAssociationId(caller.associationId());
+            dto.setAssociationName(caller.associationName());
+            dto.setBeneficiaryKey(null);
+        } else if (caller.isAdmin()) {
+            if (dto.getAssociationId() == null
+                    && (dto.getBeneficiaryKey() == null || dto.getBeneficiaryKey().isBlank())) {
+                dto.setBeneficiaryKey(caller.userId().toString());
+            }
+        }
+    }
+
+    private void preserveOwnershipForUpdate(
+            AssistanceRequest request,
+            CreateAssistanceRequestDto dto,
+            AuthenticatedUser caller) {
+        if (caller.isAdmin()) {
+            if (dto.getAssociationId() == null
+                    && (dto.getAssociationName() == null || dto.getAssociationName().isBlank())) {
+                dto.setAssociationId(request.getAssociationId());
+                dto.setAssociationName(request.getAssociationName());
+            }
+            if (dto.getBeneficiaryKey() == null || dto.getBeneficiaryKey().isBlank()) {
+                dto.setBeneficiaryKey(request.getBeneficiaryKey());
+            }
+            return;
+        }
+        dto.setAssociationId(request.getAssociationId());
+        dto.setAssociationName(request.getAssociationName());
+        dto.setBeneficiaryKey(request.getBeneficiaryKey());
+    }
+
+    private void requireCallerOwnsRequest(
+            AssistanceRequest request, AuthenticatedUser caller) {
+        if (caller.isAdmin()) {
+            return;
+        }
+        if (caller.isCoordinator()) {
+            if (!caller.associationVerified()) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Your association must be verified by an administrator to manage requests");
+            }
+            if (caller.associationId() == null
+                    || !caller.associationId().equals(request.getAssociationId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "This request does not belong to your association");
+            }
+            return;
+        }
+        if (caller.isBeneficiary()) {
+            if (request.getBeneficiaryKey() == null
+                    || !caller.userId().toString().equals(request.getBeneficiaryKey())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "You can only modify your own requests");
+            }
+            return;
+        }
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Insufficient permissions to modify this request");
     }
 
     private void requireAssociationOwner(

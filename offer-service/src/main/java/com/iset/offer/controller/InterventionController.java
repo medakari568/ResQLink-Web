@@ -1,17 +1,28 @@
-
 package com.iset.offer.controller;
 
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.iset.offer.entity.Intervention;
-import com.iset.offer.enums.InterventionStatus;
-import com.iset.offer.service.InterventionService;
 import com.iset.offer.dto.ConfirmHelpRequest;
 import com.iset.offer.dto.RatingSummary;
+import com.iset.offer.entity.Intervention;
+import com.iset.offer.enums.InterventionStatus;
+import com.iset.offer.security.AuthenticatedUser;
+import com.iset.offer.service.InterventionService;
+
 import jakarta.validation.Valid;
 
 @RestController
@@ -45,18 +56,29 @@ public class InterventionController {
     @GetMapping("/volunteer")
     public ResponseEntity<List<Intervention>> getByVolunteer(
             @RequestParam(required = false) String volunteerName,
-            @RequestParam(required = false) String volunteerKey) {
+            @RequestParam(required = false) String volunteerKey,
+            @AuthenticationPrincipal AuthenticatedUser caller) {
+        if (caller != null && !caller.isAdmin()) {
+            return ResponseEntity.ok(
+                    interventionService.getInterventionsByVolunteerKey(
+                            caller.userId().toString()));
+        }
         if (volunteerKey != null && !volunteerKey.isBlank()) {
             return ResponseEntity.ok(
                     interventionService.getInterventionsByVolunteerKey(volunteerKey));
         }
-        if (volunteerName == null || volunteerName.isBlank()) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "Volunteer name or key is required");
+        if (volunteerName != null && !volunteerName.isBlank()) {
+            return ResponseEntity.ok(
+                    interventionService.getInterventionsByVolunteer(volunteerName));
         }
-        return ResponseEntity.ok(
-                interventionService.getInterventionsByVolunteer(volunteerName));
+        if (caller != null) {
+            return ResponseEntity.ok(
+                    interventionService.getInterventionsByVolunteerKey(
+                            caller.userId().toString()));
+        }
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Volunteer name or key is required");
     }
 
     // Update intervention status
@@ -64,18 +86,20 @@ public class InterventionController {
     public ResponseEntity<Intervention> updateStatus(
             @PathVariable UUID interventionId,
             @RequestParam InterventionStatus status,
-            @RequestParam String volunteerName) {
+            @RequestParam(required = false) String volunteerName,
+            @AuthenticationPrincipal AuthenticatedUser caller) {
         return ResponseEntity.ok(
                 interventionService.updateStatus(
-                        interventionId, status, volunteerName));
+                        interventionId, status, volunteerName, caller));
     }
 
     @PostMapping("/{interventionId}/confirmation")
     public ResponseEntity<Intervention> confirmHelp(
             @PathVariable UUID interventionId,
-            @Valid @RequestBody ConfirmHelpRequest confirmation) {
+            @Valid @RequestBody ConfirmHelpRequest confirmation,
+            @AuthenticationPrincipal AuthenticatedUser caller) {
         return ResponseEntity.ok(
-                interventionService.confirmHelp(interventionId, confirmation));
+                interventionService.confirmHelp(interventionId, confirmation, caller));
     }
 
     @GetMapping("/rating-summary")

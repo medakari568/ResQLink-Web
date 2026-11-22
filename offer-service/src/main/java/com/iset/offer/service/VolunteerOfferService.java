@@ -12,8 +12,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.iset.offer.dto.RequestAssignmentResponse;
 import com.iset.offer.entity.VolunteerOffer;
-import com.iset.offer.repository.VolunteerOfferRepository;
 import com.iset.offer.enums.OfferStatus;
+import com.iset.offer.repository.VolunteerOfferRepository;
+import com.iset.offer.security.AuthenticatedUser;
 import org.springframework.web.client.RestTemplate;
 
 @Service
@@ -73,6 +74,12 @@ public class VolunteerOfferService {
 
     @Transactional
     public VolunteerOffer acceptOffer(UUID offerId, UUID associationId) {
+        return acceptOffer(offerId, associationId, null);
+    }
+
+    @Transactional
+    public VolunteerOffer acceptOffer(
+            UUID offerId, UUID associationId, AuthenticatedUser caller) {
 
         VolunteerOffer selectedOffer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -85,12 +92,7 @@ public class VolunteerOfferService {
 
         UUID requestId = selectedOffer.getRequestId();
         RequestAssignmentResponse request = loadRequest(requestId);
-        if (associationId != null
-                && !associationId.equals(request.getAssociationId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "This request does not belong to the selected association");
-        }
+        verifyAcceptPermission(request, associationId, caller);
 
         List<VolunteerOffer> offers =
                 offerRepository.findByRequestId(requestId);
@@ -166,10 +168,23 @@ public class VolunteerOfferService {
 
     @Transactional
     public VolunteerOffer withdrawOffer(UUID offerId) {
+        return withdrawOffer(offerId, null);
+    }
+
+    @Transactional
+    public VolunteerOffer withdrawOffer(UUID offerId, AuthenticatedUser caller) {
 
         VolunteerOffer offer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Offer not found"));
+
+        if (caller != null && !caller.isAdmin()) {
+            if (offer.getVolunteerKey() == null
+                    || !caller.userId().toString().equals(offer.getVolunteerKey())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "You can only withdraw your own offers");
+            }
+        }
 
         if (offer.getStatus() != OfferStatus.PENDING) {
             throw new ResponseStatusException(
@@ -180,5 +195,57 @@ public class VolunteerOfferService {
         offer.setStatus(OfferStatus.WITHDRAWN);
 
         return offerRepository.save(offer);
+    }
+
+    private void verifyAcceptPermission(
+            RequestAssignmentResponse request,
+            UUID associationId,
+            AuthenticatedUser caller) {
+        if (caller == null) {
+            if (associationId != null && !associationId.equals(request.getAssociationId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "This request does not belong to the selected association");
+            }
+            return;
+        }
+        if (caller.isAdmin()) {
+            return;
+        }
+        if (caller.isBeneficiary()) {
+            if (request.getBeneficiaryKey() == null
+                    || !caller.userId().toString().equals(request.getBeneficiaryKey())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "You can only accept offers for your own requests");
+            }
+            if (associationId != null && !associationId.equals(request.getAssociationId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "This request does not belong to the selected association");
+            }
+            return;
+        }
+        if (caller.isCoordinator()) {
+            if (!caller.associationVerified()) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Your association must be verified before accepting offers");
+            }
+            if (caller.associationId() == null
+                    || !caller.associationId().equals(request.getAssociationId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "This request does not belong to your association");
+            }
+            if (associationId != null && !associationId.equals(caller.associationId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "This request does not belong to the selected association");
+            }
+            return;
+        }
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Insufficient permissions to accept offers");
     }
 }

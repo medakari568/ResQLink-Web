@@ -33,6 +33,9 @@ services:
       SPRING_DATASOURCE_USERNAME: resqlink
       SPRING_DATASOURCE_PASSWORD: resqlink
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      JWT_SECRET: ${JWT_SECRET:-ResQLinkSprint3SuperSecretJwtKeyForHs256Signing2026!}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-86400}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-resqlink-internal-dev-key}
     ports:
       - "8080:8080"
 
@@ -51,8 +54,32 @@ services:
       SPRING_DATASOURCE_PASSWORD: resqlink
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       REQUEST_SERVICE_URL: http://request-service:8080
+      JWT_SECRET: ${JWT_SECRET:-ResQLinkSprint3SuperSecretJwtKeyForHs256Signing2026!}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-86400}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-resqlink-internal-dev-key}
     ports:
       - "8081:8081"
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: docker/auth-service.Dockerfile
+    container_name: resqlink-auth-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/resqlink_requests
+      SPRING_DATASOURCE_USERNAME: resqlink
+      SPRING_DATASOURCE_PASSWORD: resqlink
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      REQUEST_SERVICE_URL: http://request-service:8080
+      JWT_SECRET: ${JWT_SECRET:-ResQLinkSprint3SuperSecretJwtKeyForHs256Signing2026!}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-86400}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-resqlink-internal-dev-key}
+    ports:
+      - "8082:8082"
 
   frontend:
     build:
@@ -63,6 +90,7 @@ services:
     depends_on:
       - request-service
       - offer-service
+      - auth-service
     ports:
       - "4200:80"
 
