@@ -138,6 +138,11 @@
         }
       </section>
     }
+    @if (session.beneficiaryKey()) {
+      <a class="btn btn-outline btn-sm"
+         [routerLink]="['/conversations', progress.id]"
+         [queryParams]="{ role: 'beneficiary' }">Message your volunteer</a>
+    }
   } @else {
     <p class="muted">
       No intervention record is available for this accepted offer yet.

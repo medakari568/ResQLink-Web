@@ -83,7 +83,8 @@ export class VolunteerRequestDetailComponent implements OnInit {
     if (this.form.invalid || !name || this.nameTaken()) return;
 
     this.sending.set(true);
-    this.offerApi.create(this.id, name).subscribe({
+    const volunteerKey = this.session.getOrCreateVolunteerKey();
+    this.offerApi.create(this.id, name, volunteerKey).subscribe({
       next: offer => {
         this.session.setVolunteerName(name);
         this.session.rememberOffer({ offerId: offer.id, requestId: this.id });

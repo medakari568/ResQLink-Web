@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.iset.offer.enums.InterventionStatus;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "interventions")
@@ -37,6 +38,12 @@ public class Intervention {
 
     @Column(name = "association_id")
     private UUID associationId;
+
+    @Column(name = "beneficiary_key", length = 36)
+    private String beneficiaryKey;
+
+    @Column(name = "volunteer_key", length = 36)
+    private String volunteerKey;
 
     @Column(nullable = false)
     private boolean beneficiaryConfirmed;
@@ -122,6 +129,24 @@ public class Intervention {
 
     public void setAssociationId(UUID associationId) {
         this.associationId = associationId;
+    }
+
+    @JsonIgnore
+    public String getBeneficiaryKey() {
+        return beneficiaryKey;
+    }
+
+    public void setBeneficiaryKey(String beneficiaryKey) {
+        this.beneficiaryKey = beneficiaryKey;
+    }
+
+    @JsonIgnore
+    public String getVolunteerKey() {
+        return volunteerKey;
+    }
+
+    public void setVolunteerKey(String volunteerKey) {
+        this.volunteerKey = volunteerKey;
     }
 
     public boolean isBeneficiaryConfirmed() {

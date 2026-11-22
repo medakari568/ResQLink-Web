@@ -5,7 +5,8 @@ import { Observable } from 'rxjs';
 import {
   Intervention,
   InterventionStatus,
-  RatingSummary
+  RatingSummary,
+  AssociationStatistics
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +21,17 @@ export class InterventionApi {
     return this.http.get<Intervention[]>(
       `${this.base}/volunteer`,
       { params }
+    );
+  }
+
+  getByVolunteerKey(volunteerKey: string): Observable<Intervention[]> {
+    const params = new HttpParams().set('volunteerKey', volunteerKey);
+    return this.http.get<Intervention[]>(`${this.base}/volunteer`, { params });
+  }
+
+  getAssociationStatistics(associationId: string): Observable<AssociationStatistics> {
+    return this.http.get<AssociationStatistics>(
+      `${this.base}/association/${associationId}/statistics`
     );
   }
 

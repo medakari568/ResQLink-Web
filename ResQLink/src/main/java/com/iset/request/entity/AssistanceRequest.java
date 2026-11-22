@@ -16,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "assistance_requests")
@@ -53,6 +54,9 @@ public class AssistanceRequest {
 
     @Column(name = "association_name", length = 150)
     private String associationName;
+
+    @Column(name = "beneficiary_key", length = 36)
+    private String beneficiaryKey;
 
     @Column(nullable = false)
     private boolean deleted;
@@ -139,6 +143,15 @@ public class AssistanceRequest {
 
     public void setAssociationName(String associationName) {
         this.associationName = associationName;
+    }
+
+    @JsonIgnore
+    public String getBeneficiaryKey() {
+        return beneficiaryKey;
+    }
+
+    public void setBeneficiaryKey(String beneficiaryKey) {
+        this.beneficiaryKey = beneficiaryKey;
     }
 
     public boolean isDeleted() {

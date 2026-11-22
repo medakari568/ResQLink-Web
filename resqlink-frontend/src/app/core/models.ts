@@ -33,6 +33,7 @@ export interface RequestPayload {
   category: RequestCategory;
   associationId?: string;
   associationName?: string;
+  beneficiaryKey?: string;
 }
 
 export interface VolunteerOffer {
@@ -41,6 +42,7 @@ export interface VolunteerOffer {
   offeredAt: string;
   requestId: string;
   status: OfferStatus;
+  volunteerKey?: string | null;
 }
 
 export interface VolunteerSummary {
@@ -121,6 +123,8 @@ export interface Intervention {
   startedAt: string | null;
   completedAt: string | null;
   associationId: string | null;
+  beneficiaryKey: string | null;
+  volunteerKey: string | null;
   beneficiaryConfirmed: boolean;
   rating: number | null;
   ratingComment: string | null;
@@ -130,4 +134,33 @@ export interface Intervention {
 export interface RatingSummary {
   average: number;
   count: number;
+}
+
+export interface AssociationStatistics {
+  totalRequests: number;
+  completedRequests: number;
+  pendingRequests: number;
+  ongoingInterventions: number;
+  volunteersInvolved: number;
+}
+
+export interface UserNotification {
+  id: string;
+  recipientKey: string;
+  recipientRole: 'BENEFICIARY' | 'VOLUNTEER';
+  eventType: string;
+  title: string;
+  message: string;
+  requestId: string | null;
+  interventionId: string | null;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface ConversationMessage {
+  id: string;
+  interventionId: string;
+  senderRole: 'BENEFICIARY' | 'VOLUNTEER';
+  body: string;
+  sentAt: string;
 }

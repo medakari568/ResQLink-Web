@@ -36,6 +36,9 @@ public class CreateAssistanceRequestDto {
     @Size(max = 150)
     private String associationName;
 
+    @Size(max = 36)
+    private String beneficiaryKey;
+
     public CreateAssistanceRequestDto() {
     }
 
@@ -93,5 +96,13 @@ public class CreateAssistanceRequestDto {
 
     public void setAssociationName(String associationName) {
         this.associationName = associationName;
+    }
+
+    public String getBeneficiaryKey() {
+        return beneficiaryKey;
+    }
+
+    public void setBeneficiaryKey(String beneficiaryKey) {
+        this.beneficiaryKey = beneficiaryKey;
     }
 }

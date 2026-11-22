@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.iset.request.dto.CreateAssistanceRequestDto;
+import com.iset.request.dto.RequestAssignmentDto;
 import com.iset.request.entity.AssistanceRequest;
 import com.iset.request.service.AssistanceRequestService;
 
@@ -79,6 +80,18 @@ public class AssistanceRequestController {
     public ResponseEntity<AssistanceRequest> getRequestById(
             @PathVariable UUID id) {
         return ResponseEntity.ok(requestService.getRequestById(id));
+    }
+
+    @GetMapping("/assignment/{id}")
+    public ResponseEntity<RequestAssignmentDto> getRequestForAssignment(
+            @PathVariable UUID id) {
+        AssistanceRequest request = requestService.getRequestById(id);
+        return ResponseEntity.ok(new RequestAssignmentDto(
+                request.getId(),
+                request.getAssociationId(),
+                request.getBeneficiaryKey(),
+                request.getTitle(),
+                request.getStatus()));
     }
     @GetMapping("/available")
     public ResponseEntity<List<AssistanceRequest>> getAvailableRequests() {

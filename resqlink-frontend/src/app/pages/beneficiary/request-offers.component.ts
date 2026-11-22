@@ -13,6 +13,7 @@ import {
 import { InterventionApi } from '../../core/intervention.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
+import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -39,6 +40,7 @@ export class RequestOffersComponent implements OnInit {
   private readonly requests = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
+  readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
 
   readonly id = this.route.snapshot.paramMap.get('id')!;

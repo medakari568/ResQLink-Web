@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.iset.offer.enums.OfferStatus;
 
 @Entity
@@ -15,6 +16,9 @@ public class VolunteerOffer {
     private UUID id;
 
     private String volunteerName;
+
+    @Column(name = "volunteer_key", length = 36)
+    private String volunteerKey;
 
     private LocalDateTime offeredAt;
 
@@ -40,6 +44,15 @@ public class VolunteerOffer {
 
     public void setVolunteerName(String volunteerName) {
         this.volunteerName = volunteerName;
+    }
+
+    @JsonIgnore
+    public String getVolunteerKey() {
+        return volunteerKey;
+    }
+
+    public void setVolunteerKey(String volunteerKey) {
+        this.volunteerKey = volunteerKey;
     }
 
     public LocalDateTime getOfferedAt() {

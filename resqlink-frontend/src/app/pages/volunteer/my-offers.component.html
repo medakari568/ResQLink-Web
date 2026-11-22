@@ -117,6 +117,9 @@
                   </ol>
 
                   <div class="intervention-actions">
+                    <a class="btn btn-outline btn-sm"
+                       [routerLink]="['/conversations', intervention.id]"
+                       [queryParams]="{ role: 'volunteer' }">Open conversation</a>
                     @if (intervention.status === 'PENDING') {
                       <p class="muted">You can start the intervention when you're ready.</p>
                       <button

@@ -26,21 +26,24 @@ public class InterventionService {
     private final InterventionRepository interventionRepository;
     private final RestTemplate restTemplate;
     private final String requestServiceUrl;
+    private final UserNotificationService notificationService;
 
     public InterventionService(
             InterventionRepository interventionRepository,
             RestTemplate restTemplate,
+            UserNotificationService notificationService,
             @Value("${resqlink.request-service.url:http://localhost:8080}")
             String requestServiceUrl) {
         this.interventionRepository = interventionRepository;
         this.restTemplate = restTemplate;
+        this.notificationService = notificationService;
         this.requestServiceUrl = requestServiceUrl;
     }
 
     // Create an intervention after an offer is accepted
     @Transactional
     public Intervention createIntervention(
-            VolunteerOffer offer, UUID associationId) {
+            VolunteerOffer offer, UUID associationId, String beneficiaryKey) {
 
         if (offer == null || offer.getStatus() !=
                 com.iset.offer.enums.OfferStatus.ACCEPTED) {
@@ -59,6 +62,8 @@ public class InterventionService {
                     intervention.setOfferId(offer.getId());
                     intervention.setVolunteerName(offer.getVolunteerName());
                     intervention.setAssociationId(associationId);
+                    intervention.setBeneficiaryKey(beneficiaryKey);
+                    intervention.setVolunteerKey(offer.getVolunteerKey());
                     intervention.setStatus(InterventionStatus.PENDING);
 
                     return interventionRepository.save(intervention);
@@ -79,6 +84,18 @@ public class InterventionService {
 
         return interventionRepository.findByVolunteerName(volunteerName);
     }
+
+    @Transactional(readOnly = true)
+    public List<Intervention> getInterventionsByVolunteerKey(String volunteerKey) {
+        if (volunteerKey == null || volunteerKey.isBlank()
+                || volunteerKey.length() > 36) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A valid volunteer key is required");
+        }
+        return interventionRepository
+                .findByVolunteerKeyOrderByCreatedAtDesc(volunteerKey.trim());
+    }
+
     @Transactional(readOnly = true)
     public Intervention getInterventionById(UUID interventionId) {
 
@@ -135,8 +152,27 @@ public class InterventionService {
 
         updateRequestStatus(intervention.getRequestId(), newStatus);
         intervention.setStatus(newStatus);
-
-        return interventionRepository.save(intervention);
+        Intervention saved = interventionRepository.save(intervention);
+        String statusText = newStatus == InterventionStatus.IN_PROGRESS
+                ? "started" : "completed";
+        notificationService.notify(
+                intervention.getBeneficiaryKey(),
+                "BENEFICIARY",
+                "INTERVENTION_STATUS_CHANGED",
+                "Intervention update",
+                intervention.getVolunteerName() + " " + statusText
+                        + " the help intervention.",
+                intervention.getRequestId(),
+                intervention.getId());
+        notificationService.notify(
+                intervention.getVolunteerKey(),
+                "VOLUNTEER",
+                "INTERVENTION_STATUS_CHANGED",
+                "Intervention update",
+                "Your intervention was marked " + newStatus.name().toLowerCase() + ".",
+                intervention.getRequestId(),
+                intervention.getId());
+        return saved;
     }
 
     @Transactional

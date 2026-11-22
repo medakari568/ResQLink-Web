@@ -14,5 +14,15 @@
     "target": "http://localhost:8081",
     "secure": false,
     "changeOrigin": true
+  },
+  "/api/notifications": {
+    "target": "http://localhost:8081",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/messages": {
+    "target": "http://localhost:8081",
+    "secure": false,
+    "changeOrigin": true
   }
 }

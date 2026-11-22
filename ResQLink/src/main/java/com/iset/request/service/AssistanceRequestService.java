@@ -32,6 +32,7 @@ public class AssistanceRequestService {
         applyDetails(request, dto);
         request.setAssociationId(dto.getAssociationId());
         request.setAssociationName(normalizedAssociationName(dto));
+        request.setBeneficiaryKey(normalizedKey(dto.getBeneficiaryKey()));
         return requestRepository.save(request);
     }
 
@@ -45,6 +46,9 @@ public class AssistanceRequestService {
         applyDetails(request, dto);
         request.setAssociationId(dto.getAssociationId());
         request.setAssociationName(normalizedAssociationName(dto));
+        if (dto.getBeneficiaryKey() != null) {
+            request.setBeneficiaryKey(normalizedKey(dto.getBeneficiaryKey()));
+        }
         return requestRepository.save(request);
     }
 
@@ -173,6 +177,11 @@ public class AssistanceRequestService {
             return null;
         }
         return dto.getAssociationName().trim();
+    }
+
+    private String normalizedKey(String key) {
+        if (key == null || key.isBlank()) return null;
+        return key.trim();
     }
 
     private void requireAssociationOwner(

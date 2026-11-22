@@ -13,6 +13,7 @@
         <a routerLink="/volunteer" routerLinkActive="active" (click)="closeMenu()">I want to help</a>
         <a routerLink="/volunteers" routerLinkActive="active" (click)="closeMenu()">Volunteers</a>
         <a routerLink="/association/requests" routerLinkActive="active" (click)="closeMenu()">Association management</a>
+        <a routerLink="/association/statistics" routerLinkActive="active" (click)="closeMenu()">Association statistics</a>
         <a routerLink="/beneficiary/new" class="btn btn-danger btn-sm" (click)="closeMenu()">Request help</a>
       </nav>
 
@@ -34,6 +35,7 @@
         } @else {
           <a routerLink="/volunteer/requests" routerLinkActive="active">Browse requests</a>
           <a routerLink="/volunteer/offers" routerLinkActive="active">My offers</a>
+          <a routerLink="/volunteer/history" routerLinkActive="active">Intervention history</a>
         }
       </nav>
     </div>

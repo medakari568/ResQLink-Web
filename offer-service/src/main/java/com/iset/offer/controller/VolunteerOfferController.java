@@ -24,10 +24,11 @@ public class VolunteerOfferController {
     @PostMapping
     public ResponseEntity<VolunteerOffer> createOffer(
             @RequestParam UUID requestId,
-            @RequestParam String volunteerName) {
+            @RequestParam String volunteerName,
+            @RequestParam(required = false) String volunteerKey) {
 
         VolunteerOffer offer =
-                offerService.createOffer(requestId, volunteerName);
+                offerService.createOffer(requestId, volunteerName, volunteerKey);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(offer);
     }

@@ -30,7 +30,9 @@ import { AppNotification, NotificationService } from '../core/notification.servi
               <button type="button" class="link" (click)="svc.markAllRead()">Mark all as read</button>
             }
           </div>
-          @if (svc.notifications().length === 0) {
+          @if (svc.loadError()) {
+            <p class="empty" role="alert">{{ svc.loadError() }}</p>
+          } @else if (svc.notifications().length === 0) {
             <p class="empty">You are all caught up. Nothing new right now.</p>
           } @else {
             <ul>
@@ -98,7 +100,9 @@ export class NotificationBellComponent {
   go(n: AppNotification): void {
     this.svc.markRead(n.id);
     this.open.set(false);
-    this.router.navigate(n.link);
+    this.router.navigate(n.link, n.kind === 'message'
+      ? { queryParams: { role: n.recipientRole.toLowerCase() } }
+      : undefined);
   }
 
   @HostListener('document:click', ['$event'])

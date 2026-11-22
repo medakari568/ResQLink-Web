@@ -108,7 +108,9 @@ export class RequestFormComponent implements OnInit {
       ...(this.associationMode ? {
         associationId: this.session.getOrCreateAssociationId(),
         associationName: this.session.associationName().trim()
-      } : {})
+      } : {
+        beneficiaryKey: this.session.getOrCreateBeneficiaryKey()
+      })
     };
 
     this.saving.set(true);

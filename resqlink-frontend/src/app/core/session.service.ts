@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, WritableSignal, signal } from '@angular/core';
 
 export interface StoredOffer {
   offerId: string;
@@ -10,7 +10,9 @@ const KEYS = {
   offers: 'resqlink.myOffers',
   name: 'resqlink.volunteerName',
   associationId: 'resqlink.associationId',
-  associationName: 'resqlink.associationName'
+  associationName: 'resqlink.associationName',
+  beneficiaryKey: 'resqlink.beneficiaryKey',
+  volunteerKey: 'resqlink.volunteerKey'
 };
 
 /**
@@ -24,6 +26,16 @@ export class SessionService {
   readonly volunteerName = signal<string>(this.read<string>(KEYS.name, ''));
   readonly associationId = signal<string>(this.read<string>(KEYS.associationId, ''));
   readonly associationName = signal<string>(this.read<string>(KEYS.associationName, ''));
+  readonly beneficiaryKey = signal<string>(this.read<string>(KEYS.beneficiaryKey, ''));
+  readonly volunteerKey = signal<string>(this.read<string>(KEYS.volunteerKey, ''));
+
+  getOrCreateBeneficiaryKey(): string {
+    return this.getOrCreateKey(this.beneficiaryKey, KEYS.beneficiaryKey);
+  }
+
+  getOrCreateVolunteerKey(): string {
+    return this.getOrCreateKey(this.volunteerKey, KEYS.volunteerKey);
+  }
 
   getOrCreateAssociationId(): string {
     const stored = this.associationId();
@@ -76,5 +88,18 @@ export class SessionService {
     } catch {
       /* storage unavailable: the app still works for this session */
     }
+  }
+
+  private getOrCreateKey(
+    target: WritableSignal<string>,
+    key: string
+  ): string {
+    const stored = target();
+    if (stored) return stored;
+    const id = globalThis.crypto?.randomUUID?.()
+      ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    target.set(id);
+    this.write(key, id);
+    return id;
   }
 }

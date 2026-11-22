@@ -25,4 +25,10 @@ public interface InterventionRepository
     List<Intervention> findByRequestId(UUID requestId);
 
     List<Intervention> findByVolunteerName(String volunteerName);
+
+    List<Intervention> findByVolunteerKeyOrderByCreatedAtDesc(String volunteerKey);
+
+    List<Intervention> findByAssociationId(UUID associationId);
+
+    Optional<Intervention> findByIdAndVolunteerKey(UUID id, String volunteerKey);
 }

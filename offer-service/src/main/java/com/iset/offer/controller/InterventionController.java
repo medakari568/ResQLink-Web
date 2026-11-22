@@ -44,7 +44,17 @@ public class InterventionController {
     // Get volunteer intervention history
     @GetMapping("/volunteer")
     public ResponseEntity<List<Intervention>> getByVolunteer(
-            @RequestParam String volunteerName) {
+            @RequestParam(required = false) String volunteerName,
+            @RequestParam(required = false) String volunteerKey) {
+        if (volunteerKey != null && !volunteerKey.isBlank()) {
+            return ResponseEntity.ok(
+                    interventionService.getInterventionsByVolunteerKey(volunteerKey));
+        }
+        if (volunteerName == null || volunteerName.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Volunteer name or key is required");
+        }
         return ResponseEntity.ok(
                 interventionService.getInterventionsByVolunteer(volunteerName));
     }

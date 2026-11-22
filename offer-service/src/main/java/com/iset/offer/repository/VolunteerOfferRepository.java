@@ -11,4 +11,6 @@ public interface VolunteerOfferRepository
         extends JpaRepository<VolunteerOffer, UUID> {
 
     List<VolunteerOffer> findByRequestId(UUID requestId);
+
+    List<VolunteerOffer> findByVolunteerKey(String volunteerKey);
 }

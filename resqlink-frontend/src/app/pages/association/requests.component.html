@@ -9,7 +9,10 @@
       }
     </div>
     @if (associationName()) {
-      <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+      <div class="page-actions">
+        <a routerLink="/association/statistics" class="btn btn-outline">Statistics</a>
+        <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+      </div>
     }
   </div>
 

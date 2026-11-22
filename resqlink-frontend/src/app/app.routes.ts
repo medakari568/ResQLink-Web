@@ -43,8 +43,17 @@ export const routes: Routes = [
       {
         path: 'offers', title: 'My offers – ResQLink',
         loadComponent: () => import('./pages/volunteer/my-offers.component').then(m => m.MyOffersComponent)
+      },
+      {
+        path: 'history', title: 'Intervention history – ResQLink',
+        loadComponent: () => import('./pages/volunteer/history.component').then(m => m.VolunteerHistoryComponent)
       }
     ]
+  },
+  {
+    path: 'conversations/:id',
+    title: 'Help conversation – ResQLink',
+    loadComponent: () => import('./pages/conversations/conversation.component').then(m => m.ConversationComponent)
   },
   {
     path: 'association',
@@ -54,6 +63,11 @@ export const routes: Routes = [
         path: 'requests',
         title: 'Association request management – ResQLink',
         loadComponent: () => import('./pages/association/requests.component').then(m => m.AssociationRequestsComponent)
+      },
+      {
+        path: 'statistics',
+        title: 'Association statistics – ResQLink',
+        loadComponent: () => import('./pages/association/statistics.component').then(m => m.AssociationStatisticsComponent)
       },
       {
         path: 'requests/new',

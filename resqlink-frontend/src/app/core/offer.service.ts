@@ -9,10 +9,15 @@ export class OfferApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/offers';
 
-  create(requestId: string, volunteerName: string): Observable<VolunteerOffer> {
+  create(
+    requestId: string,
+    volunteerName: string,
+    volunteerKey: string
+  ): Observable<VolunteerOffer> {
     const params = new HttpParams()
       .set('requestId', requestId)
-      .set('volunteerName', volunteerName);
+      .set('volunteerName', volunteerName)
+      .set('volunteerKey', volunteerKey);
 
     return this.http.post<VolunteerOffer>(this.base, null, { params });
   }
