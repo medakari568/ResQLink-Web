@@ -3,24 +3,27 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { describeError } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
 import { AssistanceRequest, VolunteerOffer } from '../../core/models';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
+import { ReportModalComponent } from '../../shared/report-modal.component';
 import { RequestSummaryComponent } from '../../shared/request-summary.component';
 import { StatusBadgeComponent } from '../../shared/status-badge.component';
 
 @Component({
   selector: 'app-volunteer-request-detail',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, RequestSummaryComponent, StatusBadgeComponent],
+  imports: [ReactiveFormsModule, RouterLink, RequestSummaryComponent, StatusBadgeComponent, ReportModalComponent],
   templateUrl: './request-detail.component.html',
   styleUrl: './request-detail.component.css'
 })
 export class VolunteerRequestDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
+  readonly auth = inject(AuthService);
   private readonly requests = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly session = inject(SessionService);
@@ -33,6 +36,7 @@ export class VolunteerRequestDetailComponent implements OnInit {
   readonly request = signal<AssistanceRequest | null>(null);
   readonly offers = signal<VolunteerOffer[]>([]);
   readonly sending = signal(false);
+  readonly reportOpen = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     volunteerName: [this.session.volunteerName(), [Validators.required, Validators.maxLength(100)]]

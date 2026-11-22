@@ -1,4 +1,5 @@
 import { Injectable, WritableSignal, signal } from '@angular/core';
+import { UserProfile } from './models';
 
 export interface StoredOffer {
   offerId: string;
@@ -16,8 +17,8 @@ const KEYS = {
 };
 
 /**
- * The backend has no accounts yet (Sprint 3), so this device remembers
- * which requests and offers belong to the person using it.
+ * Stores per-device request/offer references and syncs participant keys
+ * from the authenticated user so Sprint 1/2 components continue working seamlessly.
  */
 @Injectable({ providedIn: 'root' })
 export class SessionService {
@@ -28,6 +29,45 @@ export class SessionService {
   readonly associationName = signal<string>(this.read<string>(KEYS.associationName, ''));
   readonly beneficiaryKey = signal<string>(this.read<string>(KEYS.beneficiaryKey, ''));
   readonly volunteerKey = signal<string>(this.read<string>(KEYS.volunteerKey, ''));
+
+  syncFromAuth(user: UserProfile): void {
+    this.beneficiaryKey.set(user.id);
+    this.write(KEYS.beneficiaryKey, user.id);
+
+    this.volunteerKey.set(user.id);
+    this.write(KEYS.volunteerKey, user.id);
+
+    this.volunteerName.set(user.fullName);
+    this.write(KEYS.name, user.fullName);
+
+    const assocId = user.associationId ?? '';
+    const assocName = user.associationName ?? '';
+    this.associationId.set(assocId);
+    this.associationName.set(assocName);
+    if (assocId) {
+      this.write(KEYS.associationId, assocId);
+    } else {
+      this.remove(KEYS.associationId);
+    }
+    if (assocName) {
+      this.write(KEYS.associationName, assocName);
+    } else {
+      this.remove(KEYS.associationName);
+    }
+  }
+
+  clearAuthSync(): void {
+    this.beneficiaryKey.set('');
+    this.volunteerKey.set('');
+    this.volunteerName.set('');
+    this.associationId.set('');
+    this.associationName.set('');
+    this.remove(KEYS.beneficiaryKey);
+    this.remove(KEYS.volunteerKey);
+    this.remove(KEYS.name);
+    this.remove(KEYS.associationId);
+    this.remove(KEYS.associationName);
+  }
 
   getOrCreateBeneficiaryKey(): string {
     return this.getOrCreateKey(this.beneficiaryKey, KEYS.beneficiaryKey);
@@ -87,6 +127,14 @@ export class SessionService {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
       /* storage unavailable: the app still works for this session */
+    }
+  }
+
+  private remove(key: string): void {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* storage unavailable */
     }
   }
 

@@ -9,15 +9,50 @@
 
     <div class="right">
       <nav id="primary-nav" class="primary" [class.open]="menuOpen()" aria-label="Primary">
-        <a routerLink="/beneficiary" routerLinkActive="active" (click)="closeMenu()">I need help</a>
-        <a routerLink="/volunteer" routerLinkActive="active" (click)="closeMenu()">I want to help</a>
-        <a routerLink="/volunteers" routerLinkActive="active" (click)="closeMenu()">Volunteers</a>
-        <a routerLink="/association/requests" routerLinkActive="active" (click)="closeMenu()">Association management</a>
-        <a routerLink="/association/statistics" routerLinkActive="active" (click)="closeMenu()">Association statistics</a>
-        <a routerLink="/beneficiary/new" class="btn btn-danger btn-sm" (click)="closeMenu()">Request help</a>
+        @if (auth.user(); as current) {
+          @if (current.role === 'ADMIN') {
+            <a routerLink="/admin" routerLinkActive="active" (click)="closeMenu()">Admin</a>
+          }
+          @if (current.role === 'BENEFICIARY' || current.role === 'ADMIN') {
+            <a routerLink="/beneficiary" routerLinkActive="active" (click)="closeMenu()">I need help</a>
+          }
+          @if (current.role === 'VOLUNTEER') {
+            <a routerLink="/volunteer" routerLinkActive="active" (click)="closeMenu()">I want to help</a>
+          } @else {
+            <a routerLink="/volunteer/requests" routerLinkActive="active" (click)="closeMenu()">Browse requests</a>
+          }
+          <a routerLink="/volunteers" routerLinkActive="active" (click)="closeMenu()">Volunteers</a>
+          @if (current.role === 'COORDINATOR' || current.role === 'ADMIN') {
+            <a routerLink="/association/requests" routerLinkActive="active" (click)="closeMenu()">Association</a>
+          }
+          @if (current.role === 'BENEFICIARY') {
+            <a routerLink="/beneficiary/new" class="btn btn-danger btn-sm" (click)="closeMenu()">Request help</a>
+          }
+
+          <div class="mobile-auth">
+            <a routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">Profile ({{ current.fullName }})</a>
+            <button type="button" class="btn btn-outline btn-sm" (click)="logout()">Sign out</button>
+          </div>
+        } @else {
+          <a routerLink="/volunteer/requests" routerLinkActive="active" (click)="closeMenu()">Browse requests</a>
+          <a routerLink="/volunteers" routerLinkActive="active" (click)="closeMenu()">Volunteers</a>
+          <a routerLink="/beneficiary/new" class="btn btn-danger btn-sm" (click)="closeMenu()">Request help</a>
+          <a routerLink="/login" routerLinkActive="active" (click)="closeMenu()">Sign in</a>
+          <a routerLink="/register" class="btn btn-primary btn-sm" (click)="closeMenu()">Register</a>
+        }
       </nav>
 
-      <app-notification-bell />
+      @if (auth.user(); as current) {
+        <app-notification-bell />
+
+        <div class="desktop-auth">
+          <a routerLink="/profile" routerLinkActive="active" class="user-pill" [attr.aria-label]="'Profile for ' + current.fullName">
+            <span class="user-name">{{ current.fullName }}</span>
+            <app-status-badge [value]="current.role" />
+          </a>
+          <button type="button" class="btn btn-outline btn-sm" (click)="logout()">Sign out</button>
+        </div>
+      }
 
       <button type="button" class="burger" (click)="menuOpen.set(!menuOpen())"
               [attr.aria-expanded]="menuOpen()" aria-controls="primary-nav" aria-label="Menu">
@@ -28,19 +63,45 @@
 
   @if (area(); as a) {
     <div class="subnav">
-      <nav class="container tabs" [attr.aria-label]="a === 'beneficiary' ? 'Beneficiary pages' : 'Volunteer pages'">
+      <nav class="container tabs"
+           [attr.aria-label]="a === 'beneficiary' ? 'Beneficiary pages' : a === 'volunteer' ? 'Volunteer pages' : 'Association pages'">
         @if (a === 'beneficiary') {
           <a routerLink="/beneficiary/requests" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">My requests</a>
           <a routerLink="/beneficiary/new" routerLinkActive="active">New request</a>
-        } @else {
+        } @else if (a === 'volunteer') {
           <a routerLink="/volunteer/requests" routerLinkActive="active">Browse requests</a>
-          <a routerLink="/volunteer/offers" routerLinkActive="active">My offers</a>
-          <a routerLink="/volunteer/history" routerLinkActive="active">Intervention history</a>
+          @if (auth.isAuthenticated()) {
+            <a routerLink="/volunteer/offers" routerLinkActive="active">My offers</a>
+            <a routerLink="/volunteer/history" routerLinkActive="active">Intervention history</a>
+          }
+        } @else {
+          <a routerLink="/association/requests" routerLinkActive="active">Association requests</a>
+          <a routerLink="/association/statistics" routerLinkActive="active">Association statistics</a>
+          <a routerLink="/association/requests/new" routerLinkActive="active">New association request</a>
         }
       </nav>
     </div>
   }
 </header>
+
+@if (auth.isCoordinator() && !auth.isAssociationVerified()) {
+  <div class="assoc-banner"
+       [class.is-rejected]="auth.user()?.associationVerificationStatus === 'REJECTED'"
+       role="status">
+    <div class="container assoc-banner-inner">
+      <span>
+        @if (auth.user()?.associationVerificationStatus === 'REJECTED') {
+          <strong>Association verification rejected.</strong>
+          {{ auth.user()?.associationName || 'Your association' }} was not approved by an administrator.
+        } @else {
+          <strong>Association pending verification.</strong>
+          {{ auth.user()?.associationName || 'Your association' }} is awaiting administrator approval.
+        }
+      </span>
+      <a routerLink="/profile">View profile</a>
+    </div>
+  </div>
+}
 
 <main id="main">
   <router-outlet />
@@ -53,7 +114,7 @@
       <strong>ResQLink</strong>
     </div>
     <p>A platform that connects people in need with volunteers nearby.</p>
-    <p class="small">© {{ year }} ResQLink · Sprint 1 · Help requests and volunteer offers</p>
+    <p class="small">© {{ year }} ResQLink · Community mutual aid, authentication &amp; moderation</p>
   </div>
 </footer>
 

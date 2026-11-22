@@ -4,16 +4,18 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, of, switchMap, takeUntil, timer } from 'rxjs';
 import { describeError } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
 import { ConversationMessage, AssistanceRequest, Intervention } from '../../core/models';
 import { InterventionApi } from '../../core/intervention.service';
 import { MessagingApi } from '../../core/messaging.service';
 import { RequestApi } from '../../core/request.service';
 import { SessionService } from '../../core/session.service';
+import { ReportModalComponent } from '../../shared/report-modal.component';
 
 @Component({
   selector: 'app-conversation',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, ReportModalComponent],
   template: `
     <div class="container page">
       <a [routerLink]="backLink" class="back">Back</a>
@@ -24,6 +26,11 @@ import { SessionService } from '../../core/session.service';
             <p class="muted">{{ item.title }} · {{ item.location }}</p>
           }
         </div>
+        @if (auth.isAuthenticated() && intervention()?.requestId) {
+          <button type="button" class="btn btn-ghost is-danger btn-sm" (click)="reportOpen.set(true)">
+            Report request
+          </button>
+        }
       </div>
       @if (error()) {
         <div class="notice notice-error" role="alert">{{ error() }}</div>
@@ -56,6 +63,15 @@ import { SessionService } from '../../core/session.service';
           </form>
         </section>
       }
+
+      @if (intervention(); as activeIntervention) {
+        <app-report-modal
+          [open]="reportOpen()"
+          targetType="REQUEST"
+          [targetId]="activeIntervention.requestId"
+          [targetLabel]="request()?.title ?? 'Help request'"
+          (closed)="reportOpen.set(false)" />
+      }
     </div>
   `,
   styles: [`
@@ -72,6 +88,7 @@ import { SessionService } from '../../core/session.service';
 })
 export class ConversationComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  readonly auth = inject(AuthService);
   private readonly session = inject(SessionService);
   private readonly messaging = inject(MessagingApi);
   private readonly interventionApi = inject(InterventionApi);
@@ -90,6 +107,7 @@ export class ConversationComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
+  readonly reportOpen = signal(false);
   draft = '';
 
   ngOnInit(): void {

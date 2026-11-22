@@ -164,3 +164,179 @@ export interface ConversationMessage {
   body: string;
   sentAt: string;
 }
+
+export type UserRole = 'BENEFICIARY' | 'VOLUNTEER' | 'COORDINATOR' | 'ADMIN';
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ReportTargetType = 'REQUEST' | 'USER';
+export type ReportReason =
+  | 'SPAM'
+  | 'FRAUD'
+  | 'HARASSMENT'
+  | 'INAPPROPRIATE_CONTENT'
+  | 'FAKE_ACCOUNT'
+  | 'OTHER';
+export type ReportStatus =
+  | 'OPEN'
+  | 'UNDER_REVIEW'
+  | 'ACTION_TAKEN'
+  | 'DISMISSED';
+export type ModerationAction =
+  | 'NONE'
+  | 'REQUEST_REMOVED'
+  | 'USER_SUSPENDED'
+  | 'WARNING_ISSUED';
+
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  location?: string | null;
+  bio?: string | null;
+  role: UserRole;
+  accountStatus: AccountStatus;
+  associationId?: string | null;
+  associationName?: string | null;
+  associationVerificationStatus?: VerificationStatus | null;
+  createdAt?: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  user: UserProfile;
+}
+
+export interface AssociationDto {
+  id: string;
+  name: string;
+  registrationNumber?: string | null;
+  description?: string | null;
+  verificationStatus: VerificationStatus;
+  verificationNote?: string | null;
+  verifiedByUserId?: string | null;
+  verifiedAt?: string | null;
+  createdAt?: string;
+  coordinatorId?: string | null;
+  coordinatorName?: string | null;
+  coordinatorEmail?: string | null;
+}
+
+export interface ModerationReportDto {
+  id: string;
+  reporterId: string;
+  reporterName: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: ReportReason;
+  details: string;
+  status: ReportStatus;
+  actionTaken: ModerationAction;
+  adminNote?: string | null;
+  resolvedByAdminId?: string | null;
+  createdAt: string;
+  resolvedAt?: string | null;
+}
+
+export interface RegisterPayload {
+  fullName: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  phone?: string;
+  location?: string;
+  associationName?: string;
+  registrationNumber?: string;
+  associationDescription?: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+  resetToken: string;
+  expiresAt: string;
+}
+
+export interface ResetPasswordPayload {
+  token: string;
+  newPassword: string;
+}
+
+export interface MessageResponse {
+  message: string;
+}
+
+export interface UpdateProfilePayload {
+  fullName: string;
+  phone?: string;
+  location?: string;
+  bio?: string;
+  currentPassword?: string;
+  newPassword?: string;
+}
+
+export interface CreateReportPayload {
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: ReportReason;
+  details: string;
+}
+
+export interface VerifyAssociationPayload {
+  decision: 'APPROVED' | 'REJECTED';
+  note?: string;
+}
+
+export interface ResolveReportPayload {
+  resolution: 'ACTION_TAKEN' | 'DISMISSED';
+  action: ModerationAction;
+  adminNote?: string;
+}
+
+export const USER_ROLE_LABEL: Record<UserRole, string> = {
+  BENEFICIARY: 'Beneficiary',
+  VOLUNTEER: 'Volunteer',
+  COORDINATOR: 'Coordinator',
+  ADMIN: 'Admin'
+};
+
+export const ACCOUNT_STATUS_LABEL: Record<AccountStatus, string> = {
+  ACTIVE: 'Active',
+  SUSPENDED: 'Suspended',
+  DELETED: 'Deleted'
+};
+
+export const VERIFICATION_STATUS_LABEL: Record<VerificationStatus, string> = {
+  PENDING: 'Pending approval',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected'
+};
+
+export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
+  SPAM: 'Spam',
+  FRAUD: 'Fraud or scam',
+  HARASSMENT: 'Harassment',
+  INAPPROPRIATE_CONTENT: 'Inappropriate content',
+  FAKE_ACCOUNT: 'Fake account',
+  OTHER: 'Other'
+};
+
+export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
+  OPEN: 'Open',
+  UNDER_REVIEW: 'Under review',
+  ACTION_TAKEN: 'Action taken',
+  DISMISSED: 'Dismissed'
+};
+
+export const MODERATION_ACTION_LABEL: Record<ModerationAction, string> = {
+  NONE: 'No action',
+  REQUEST_REMOVED: 'Request removed',
+  USER_SUSPENDED: 'User suspended',
+  WARNING_ISSUED: 'Warning issued'
+};

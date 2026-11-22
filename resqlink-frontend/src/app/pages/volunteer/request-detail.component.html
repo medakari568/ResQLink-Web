@@ -16,7 +16,16 @@
   } @else if (request()) {
     @let r = request()!;
     <div class="layout">
-      <app-request-summary [request]="r" />
+      <div class="stack">
+        <app-request-summary [request]="r" />
+        @if (auth.isAuthenticated()) {
+          <div class="row report-row">
+            <button type="button" class="btn btn-ghost is-danger btn-sm" (click)="reportOpen.set(true)">
+              Report request
+            </button>
+          </div>
+        }
+      </div>
 
       <aside class="card panel" aria-labelledby="offer-title">
         @if (myOffer(); as mine) {
@@ -60,5 +69,12 @@
         }
       </aside>
     </div>
+
+    <app-report-modal
+      [open]="reportOpen()"
+      targetType="REQUEST"
+      [targetId]="r.id"
+      [targetLabel]="r.title"
+      (closed)="reportOpen.set(false)" />
   }
 </div>

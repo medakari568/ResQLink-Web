@@ -135,14 +135,20 @@ textarea.input { min-height: 140px; resize: vertical; }
   font-size: .82rem; font-weight: 700; white-space: nowrap;
 }
 .badge::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
-.badge-open, .badge-pending { background: var(--sun-tint); color: #7a4e00; }
-.badge-assigned, .badge-accepted { background: var(--ok-tint); color: var(--ok); }
+.badge-open, .badge-pending, .badge-under_review { background: var(--sun-tint); color: #7a4e00; }
+.badge-assigned, .badge-accepted, .badge-active, .badge-approved, .badge-action_taken, .badge-completed { background: var(--ok-tint); color: var(--ok); }
+.badge-suspended, .badge-deleted { background: var(--red-tint); color: var(--red-dark); }
 .badge-cancelled,
 .badge-rejected,
-.badge-withdrawn {
+.badge-withdrawn,
+.badge-dismissed {
   background: #e8edf0;
   color: #51636d;
 }
+.badge-admin { background: var(--ink); color: #fff; }
+.badge-coordinator { background: var(--teal-tint); color: var(--teal-dark); }
+.badge-volunteer { background: #e3f0f8; color: #195478; }
+.badge-beneficiary { background: #f3ece7; color: #6d4026; }
 
 /* ---------- skeletons ---------- */
 .skeleton {
@@ -161,6 +167,8 @@ textarea.input { min-height: 140px; resize: vertical; }
 }
 .notice-error { background: var(--red-tint); border-color: #f2b9b4; color: #6e1510; }
 .notice-info { background: var(--teal-tint); border-color: #b5dad8; color: #06393b; }
+.notice-warning { background: var(--sun-tint); border-color: #edd08c; color: #633e00; }
+.notice-success { background: var(--ok-tint); border-color: #b9dfcf; color: var(--ok); }
 .notice p { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
