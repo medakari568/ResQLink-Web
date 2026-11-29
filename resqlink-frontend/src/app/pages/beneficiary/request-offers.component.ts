@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -11,6 +11,7 @@ import {
   VolunteerOffer
 } from '../../core/models';
 import { InterventionApi } from '../../core/intervention.service';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { SessionService } from '../../core/session.service';
@@ -35,13 +36,16 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
   templateUrl: './request-offers.component.html',
   styleUrl: './request-offers.component.css'
 })
-export class RequestOffersComponent implements OnInit {
+export class RequestOffersComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly requests = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
   readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly id = this.route.snapshot.paramMap.get('id')!;
   readonly loading = signal(true);
@@ -72,6 +76,23 @@ export class RequestOffersComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.from('.back', { y: 10, opacity: 0, duration: 0.3, ease: 'power3.out', clearProps: 'transform,opacity' });
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
   }
 
   load(): void {

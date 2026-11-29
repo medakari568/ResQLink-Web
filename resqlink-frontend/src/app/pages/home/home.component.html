@@ -1,104 +1,293 @@
-<section class="hero">
-  <div class="container hero-grid">
-    <div class="copy">
-      <h1>Ask for a hand. Offer one.</h1>
+<div class="story-shell">
+  <!-- 1. ATMOSPHERIC HERO + OVERLAPPING WARM-LINEN STATS SHEET -->
+  <section class="atmo-hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="hero-eyebrow js-hero-stagger">
+          <span class="live-dot"></span>
+          NEIGHBOR-TO-NEIGHBOR MUTUAL AID
+        </div>
 
-      <p class="lead">
-        Post what you need, whether it is groceries, warm clothes or a
-        tutor. Volunteers nearby offer their help, and you decide who to trust.
-      </p>
+        <h1 class="hero-title js-hero-stagger">
+          Ask for a hand.<br />
+          <span class="accent-peach">Offer one</span> nearby.
+        </h1>
 
-      <div class="cta">
-        <a routerLink="/beneficiary/new" class="btn btn-danger btn-lg">
-          Request help
-        </a>
+        <p class="hero-lead js-hero-stagger">
+          Post what you need in two calm minutes — whether it is groceries, warm clothes, or a tutor.
+          Volunteers nearby offer their help, and you decide who to trust.
+        </p>
 
-        <a routerLink="/volunteer/requests" class="btn btn-light btn-lg">
-          Become a volunteer
-        </a>
+        <div class="hero-actions js-hero-stagger">
+          <a routerLink="/beneficiary/new" class="pill-btn pill-peach">
+            <span>Request help</span>
+            <span class="pill-arrow" aria-hidden="true">→</span>
+          </a>
+          <a routerLink="/volunteer/requests" class="pill-btn pill-white">
+            <span>Become a volunteer</span>
+            <span class="pill-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="hero-partners js-hero-stagger" aria-label="Community pillars">
+          <span>Verified Volunteers</span>
+          <span>Local Associations</span>
+          <span>Direct Messaging</span>
+          <span>Safe Handoffs</span>
+        </div>
       </div>
 
-      @if (latest(); as r) {
-        <div class="latest-activity">
-          <div class="activity-icon">
-            <app-category-icon [category]="r.category" [size]="28" />
-          </div>
-
-          <div class="activity-content">
-            <div class="activity-label">
-              <span class="activity-dot"></span>
-              LATEST COMMUNITY REQUEST
-            </div>
-
-            <strong>{{ r.title }}</strong>
-
-            <span class="activity-meta">
-              {{ r.location }} · {{ r.preferredDate | date: 'd MMM' }}
-            </span>
-          </div>
-
-          <span class="activity-arrow">
-            <span aria-hidden="true">↗</span>
-          </span>
+      <div class="hero-stage">
+        <div class="float-plane js-float-plane" aria-hidden="true">
+          <app-editorial-svg kind="paper-plane" />
         </div>
-      }
+
+        @if (latest(); as r) {
+          <a
+            [routerLink]="['/volunteer/requests', r.id]"
+            class="float-chip js-float-chip"
+            aria-label="View latest community request"
+          >
+            <span class="live-dot"></span>
+            <span class="chip-text">
+              <strong>{{ r.title }}</strong> · {{ r.location }} · {{ r.preferredDate | date: 'd MMM' }}
+            </span>
+            <span class="chip-arrow" aria-hidden="true">↗</span>
+          </a>
+        } @else {
+          <a routerLink="/volunteer/requests" class="float-chip js-float-chip">
+            <span class="live-dot"></span>
+            <span class="chip-text"><strong>Live community board</strong> · Browse open needs</span>
+            <span class="chip-arrow" aria-hidden="true">↗</span>
+          </a>
+        }
+
+        <img
+          src="illustrations/hero-community.png"
+          alt="Community volunteer handing a grocery parcel to a smiling neighbor"
+          class="hero-art js-hero-art"
+        />
+      </div>
     </div>
 
-    <div class="art" aria-hidden="true">
-      <app-lifebuoy [size]="400" outline="#6e8fa0" />
+    <!-- Overlapping Warm-Linen Rounded Stats Sheet -->
+    <div class="container">
+      <div class="stats-sheet js-stats-sheet">
+        <div class="stat-col">
+          <div class="stat-num-row">
+            <span class="stat-dot"></span>
+            <strong class="stat-num">2 min</strong>
+            <span class="stat-ring" aria-hidden="true"></span>
+          </div>
+          <p>Publish a clear, respectful help request with your neighborhood and preferred date.</p>
+        </div>
+
+        <div class="stat-col">
+          <div class="stat-num-row">
+            <span class="stat-dot"></span>
+            <strong class="stat-num">100%</strong>
+            <span class="stat-ring" aria-hidden="true"></span>
+          </div>
+          <p>You stay in control — review every volunteer offer and choose the person you trust.</p>
+        </div>
+
+        <div class="stat-col">
+          <div class="stat-num-row">
+            <span class="stat-dot"></span>
+            <strong class="stat-num">Local</strong>
+            <span class="stat-ring" aria-hidden="true"></span>
+          </div>
+          <p>Built for real neighbors and verified local associations working side by side.</p>
+        </div>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="section">
-  <div class="container">
-    <h2>How ResQLink works</h2>
-    <ol class="steps">
-      @for (s of steps; track s.title; let i = $index) {
-        <li class="card">
-          <span class="num">{{ i + 1 }}</span>
-          <h3>{{ s.title }}</h3>
-          <p class="muted">{{ s.text }}</p>
-        </li>
-      }
-    </ol>
-  </div>
-</section>
+  <!-- 2. WARM LINEN SCROLLYTELLING SHEET: HOW RESQLINK WORKS -->
+  <section class="linen-sheet story-section">
+    <div class="container story-grid">
+      <div class="story-art-col">
+        <div class="story-art-sticky">
+          <img
+            src="illustrations/story-neighbor.png"
+            alt="Calm neighbor posting a request on a tablet in a cozy armchair"
+            class="story-art-img"
+          />
+        </div>
+      </div>
 
-<section class="section alt">
-  <div class="container two">
-    <article class="path need">
-      <h2>If you need help</h2>
-      <ul>
-        <li>Publish a request in about two minutes.</li>
-        <li>Edit or cancel it any time while it is open.</li>
-        <li>See every volunteer who offered, then choose one.</li>
-      </ul>
-      <a routerLink="/beneficiary/new" class="btn btn-danger">Request help</a>
-    </article>
-    <article class="path give">
-      <h2>If you want to help</h2>
-      <ul>
-        <li>Browse open requests and filter by type, place and date.</li>
-        <li>Read the full details before you decide.</li>
-        <li>Offer your help with one click and follow its status.</li>
-      </ul>
-      <a routerLink="/volunteer/requests" class="btn btn-primary">Browse requests</a>
-    </article>
-  </div>
-</section>
+      <div class="story-steps-col">
+        <span class="section-eyebrow">HOW RESQLINK WORKS</span>
+        <h2 class="section-title">Three calm steps to real-world care</h2>
 
-<section class="section">
-  <div class="container">
-    <h2>Find the kind of help you can give</h2>
-    <div class="cats">
-      @for (c of categories; track c.value) {
-        <a class="card cat" routerLink="/volunteer/requests" [queryParams]="{ category: c.value }">
-          <app-category-icon [category]="c.value" [size]="52" />
-          <span class="name">{{ c.label }}</span>
-          <span class="muted">{{ c.hint }}</span>
-        </a>
-      }
+        <div class="stepped-wrap js-stepped-wrap">
+          <svg
+            class="story-trail-svg"
+            viewBox="0 0 600 620"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <mask id="home-trail-mask">
+                <path
+                  class="js-trail-mask"
+                  d="M 455 42 C 555 76, 580 155, 540 232 C 506 296, 578 368, 562 454 C 546 534, 456 576, 360 594"
+                  stroke="#ffffff"
+                  stroke-width="14"
+                  stroke-linecap="round"
+                  fill="none"
+                />
+              </mask>
+            </defs>
+            <path
+              id="home-story-path"
+              class="js-trail-path"
+              d="M 455 42 C 555 76, 580 155, 540 232 C 506 296, 578 368, 562 454 C 546 534, 456 576, 360 594"
+              stroke="#16747d"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-dasharray="7 10"
+              mask="url(#home-trail-mask)"
+              opacity="0.78"
+            />
+            <g class="js-trail-plane">
+              <g transform="translate(-22, -16) scale(0.75)">
+                <path d="M4 22L58 6L38 42L26 28L4 22Z" fill="#fbf6f1" stroke="#13242e" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M58 6L26 28L28 40L34 32" fill="#eabfa9" stroke="#13242e" stroke-width="2.4" stroke-linejoin="round"/>
+              </g>
+            </g>
+          </svg>
+
+          @for (s of steps; track s.num; let i = $index) {
+            <article class="step-item js-step-item" [class]="'step-item js-step-item step-' + (i + 1)">
+              <span class="step-pill" [class]="'step-pill pill-c' + (i + 1)">{{ s.num }}</span>
+              <div>
+                <h3>{{ s.title }}</h3>
+                <p>{{ s.text }}</p>
+              </div>
+            </article>
+          }
+        </div>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+
+  <!-- 3. ATMOSPHERIC GRADIENT BAND: REAL RESQLINK CATEGORIES -->
+  <section class="atmo-band">
+    <div class="container">
+      <div class="band-head js-reveal">
+        <div>
+          <span class="band-eyebrow">FIND THE KIND OF HELP YOU CAN GIVE</span>
+          <h2>Categories built for everyday mutual aid</h2>
+        </div>
+        <p class="band-lead">
+          Filter open requests by category, neighborhood, and preferred date so you can step in right where you are needed most.
+        </p>
+      </div>
+
+      <div class="cat-grid">
+        @for (c of categories; track c.value) {
+          <a
+            class="cat-card js-cat-card"
+            routerLink="/volunteer/requests"
+            [queryParams]="{ category: c.value }"
+          >
+            <span class="cat-tag">{{ categoryTag(c.value) }}</span>
+            <h3>{{ c.label }}</h3>
+            <p>{{ c.hint }}</p>
+            <span class="cat-link">
+              <span>BROWSE</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </span>
+            <div class="cat-svg-wrap" aria-hidden="true">
+              <app-editorial-svg [kind]="categorySvg(c.value)" />
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. WARM LINEN SHEET: TWO PATHS + COMMUNITY VOICES -->
+  <section class="linen-sheet voices-section">
+    <div class="container">
+      <div class="paths-grid js-reveal">
+        <article class="path-card path-need">
+          <span class="path-chip chip-coral">For Neighbors</span>
+          <h3>If you need help</h3>
+          <ul>
+            <li>Publish a request in about two minutes.</li>
+            <li>Edit or cancel it any time while it is open.</li>
+            <li>See every volunteer who offered, then choose one.</li>
+          </ul>
+          <a routerLink="/beneficiary/new" class="pill-btn pill-coral">
+            <span>Request help</span>
+            <span class="pill-arrow" aria-hidden="true">→</span>
+          </a>
+        </article>
+
+        <article class="path-card path-give">
+          <span class="path-chip chip-teal">For Volunteers</span>
+          <h3>If you want to help</h3>
+          <ul>
+            <li>Browse open requests and filter by type, place and date.</li>
+            <li>Read the full details before you decide.</li>
+            <li>Offer your help with one click and follow its status.</li>
+          </ul>
+          <a routerLink="/volunteer/requests" class="pill-btn pill-peach">
+            <span>Browse requests</span>
+            <span class="pill-arrow" aria-hidden="true">↗</span>
+          </a>
+        </article>
+      </div>
+
+      <div class="voices-head js-reveal">
+        <span class="section-eyebrow">COMMUNITY VOICES</span>
+        <h2>Neighbors who felt the difference</h2>
+      </div>
+
+      <div class="voices-grid">
+        @for (v of voices; track v.name) {
+          <article class="voice-card js-voice-card">
+            <div class="voice-avatar" [style.background]="v.bg">{{ v.initials }}</div>
+            <h3>{{ v.name }}</h3>
+            <span class="voice-role">{{ v.role }}</span>
+            <p>“{{ v.quote }}”</p>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CURTAIN-REVEAL GRADIENT CTA BANNER -->
+  <section class="cta-curtain-outer">
+    <div class="cta-curtain js-cta-curtain">
+      <div class="container cta-curtain-grid">
+        <div class="cta-copy">
+          <span class="band-eyebrow">READY WHEN YOU ARE</span>
+          <h2>Start a request or lend a hand today</h2>
+          <p>
+            Join verified neighbors and local associations building calmer, faster mutual aid in your district.
+          </p>
+          <div class="hero-actions">
+            <a routerLink="/register" class="pill-btn pill-peach">
+              <span>Create free account</span>
+              <span class="pill-arrow" aria-hidden="true">→</span>
+            </a>
+            <a routerLink="/volunteer/requests" class="pill-btn pill-white">
+              <span>Explore open requests</span>
+              <span class="pill-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="cta-phone-wrap js-cta-phone" aria-hidden="true">
+          <div class="cta-mini-plane">
+            <app-editorial-svg kind="paper-plane" />
+          </div>
+          <app-editorial-svg kind="phone-cta" />
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

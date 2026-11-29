@@ -85,13 +85,13 @@ export const routes: Routes = [
       {
         path: 'offers',
         title: 'My offers – ResQLink',
-        canActivate: [authGuard],
+        canActivate: [roleGuard('VOLUNTEER', 'ADMIN')],
         loadComponent: () => import('./pages/volunteer/my-offers.component').then(m => m.MyOffersComponent)
       },
       {
         path: 'history',
         title: 'Intervention history – ResQLink',
-        canActivate: [authGuard],
+        canActivate: [roleGuard('VOLUNTEER', 'ADMIN')],
         loadComponent: () => import('./pages/volunteer/history.component').then(m => m.VolunteerHistoryComponent)
       }
     ]
@@ -133,6 +133,11 @@ export const routes: Routes = [
     path: 'volunteers',
     title: 'Volunteers – ResQLink',
     loadComponent: () => import('./pages/volunteers/volunteers.component').then(m => m.VolunteersComponent)
+  },
+  {
+    path: 'playground',
+    title: 'Design & Motion Playground – ResQLink',
+    loadComponent: () => import('./pages/playground/playground.component').then(m => m.PlaygroundComponent)
   },
   { path: '**', redirectTo: '' }
 ];

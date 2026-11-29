@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -10,6 +10,7 @@ import {
   VolunteerOffer
 } from '../../core/models';
 import { InterventionApi } from '../../core/intervention.service';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { SessionService } from '../../core/session.service';
@@ -23,6 +24,8 @@ interface AssociationRequestRow {
   offers: VolunteerOffer[];
   intervention: Intervention | null;
 }
+
+type RequestFilter = 'ALL' | 'OPEN' | 'ACTIVE' | 'COMPLETED';
 
 @Component({
   selector: 'app-association-requests',
@@ -38,12 +41,15 @@ interface AssociationRequestRow {
   templateUrl: './requests.component.html',
   styleUrl: './requests.component.css'
 })
-export class AssociationRequestsComponent implements OnInit {
+export class AssociationRequestsComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly requestApi = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly associationId = this.session.getOrCreateAssociationId();
   readonly associationName = signal(this.session.associationName());
@@ -54,9 +60,45 @@ export class AssociationRequestsComponent implements OnInit {
   readonly busyOffer = signal<string | null>(null);
   readonly deleting = signal(false);
   readonly requestToDelete = signal<AssistanceRequest | null>(null);
+  readonly statusFilter = signal<RequestFilter>('ALL');
+
+  readonly openCount = computed(() => this.rows().filter(r => r.request.status === 'OPEN').length);
+  readonly activeCount = computed(() =>
+    this.rows().filter(r => r.request.status === 'ASSIGNED' || r.request.status === 'IN_PROGRESS').length
+  );
+  readonly completedCount = computed(() => this.rows().filter(r => r.request.status === 'COMPLETED').length);
+  readonly filteredRows = computed(() => {
+    const f = this.statusFilter();
+    const list = this.rows();
+    if (f === 'ALL') return list;
+    if (f === 'OPEN') return list.filter(r => r.request.status === 'OPEN');
+    if (f === 'ACTIVE') return list.filter(r => r.request.status === 'ASSIGNED' || r.request.status === 'IN_PROGRESS');
+    return list.filter(r => r.request.status === 'COMPLETED');
+  });
+
+  initial(name: string): string {
+    return (name?.trim()[0] ?? '?').toUpperCase();
+  }
 
   ngOnInit(): void {
     if (this.associationName().trim()) this.load();
+  }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.from('.page-head', { y: 14, opacity: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' });
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
   }
 
   saveAssociation(): void {

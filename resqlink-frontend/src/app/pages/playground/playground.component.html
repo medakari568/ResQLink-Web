@@ -1,0 +1,399 @@
+<!-- Floating Playground Mode Switcher -->
+<div class="pg-toolbar" role="tablist" aria-label="Playground views">
+  <span class="pg-badge">ResQLink Design &amp; Motion Lab</span>
+  <div class="pg-tabs">
+    <button type="button" role="tab" [class.active]="activeTab() === 'story'" (click)="setTab('story')">
+      Full Scrollytelling Flow
+    </button>
+    <button type="button" role="tab" [class.active]="activeTab() === 'tokens'" (click)="setTab('tokens')">
+      Tokens &amp; Primitives
+    </button>
+    <button type="button" role="tab" [class.active]="activeTab() === 'svgs'" (click)="setTab('svgs')">
+      SVG &amp; Illustration Lab
+    </button>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- TAB 1: FULL SCROLLYTELLING FLOW (Circle-inspired ResQLink Story)       -->
+<!-- ====================================================================== -->
+@if (activeTab() === 'story') {
+  <div class="story-shell">
+
+    <!-- 1. HERO + OVERLAPPING ROUNDED STATS SHEET -->
+    <section class="atmo-hero">
+      <div class="pg-container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow js-hero-stagger">
+            <span class="live-dot"></span>
+            NEIGHBOR-TO-NEIGHBOR MUTUAL AID
+          </div>
+
+          <h1 class="hero-title js-hero-stagger">
+            Ask for a hand.<br />
+            <span class="accent-peach">Offer one</span> nearby.
+          </h1>
+
+          <p class="hero-lead js-hero-stagger">
+            Post what you need in two calm minutes — groceries, warm clothes, tutoring, or urgent support.
+            Verified neighbors step in, and you choose who to trust.
+          </p>
+
+          <div class="hero-actions js-hero-stagger">
+            <a routerLink="/beneficiary/new" class="pill-btn pill-peach">
+              <span>Request help</span>
+              <span class="pill-arrow" aria-hidden="true">→</span>
+            </a>
+            <a routerLink="/volunteer/requests" class="pill-btn pill-white">
+              <span>Become a volunteer</span>
+              <span class="pill-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+
+          <div class="hero-partners js-hero-stagger" aria-label="Community partners">
+            <span>District Mutual Aid</span>
+            <span>CareBridge</span>
+            <span>Local Food Pantry</span>
+            <span>CivicRelief</span>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <!-- Ambient floating pure SVG paper plane -->
+          <div class="float-plane js-float-plane" aria-hidden="true">
+            <app-editorial-svg kind="paper-plane" />
+          </div>
+
+          <!-- Ambient floating mini pulse badge -->
+          <div class="float-chip js-float-chip">
+            <span class="live-dot"></span>
+            <span><strong>Groceries drop-off</strong> · 0.6 km away</span>
+          </div>
+
+          <!-- Hybrid editorial line-art illustration (transparent PNG) -->
+          <img
+            src="illustrations/hero-community.png"
+            alt="Community volunteer handing a grocery parcel to a smiling neighbor"
+            class="hero-art js-hero-art"
+          />
+        </div>
+      </div>
+
+      <!-- Overlapping Warm-Linen Rounded Stats Sheet -->
+      <div class="pg-container">
+        <div class="stats-sheet js-stats-sheet">
+          <div class="stat-col">
+            <div class="stat-num-row">
+              <span class="stat-dot"></span>
+              <strong class="stat-num" data-target="4290" data-suffix="+">4,290+</strong>
+              <span class="stat-ring" aria-hidden="true"></span>
+            </div>
+            <p>Verified requests fulfilled calmly by neighbors across every local district.</p>
+          </div>
+
+          <div class="stat-col">
+            <div class="stat-num-row">
+              <span class="stat-dot"></span>
+              <strong class="stat-num" data-target="1190" data-suffix="+">1,190+</strong>
+              <span class="stat-ring" aria-hidden="true"></span>
+            </div>
+            <p>Active volunteers ready to lend groceries, rides, tutoring, or urgent care.</p>
+          </div>
+
+          <div class="stat-col">
+            <div class="stat-num-row">
+              <span class="stat-dot"></span>
+              <strong class="stat-num" data-target="16" data-suffix=" min">16 min</strong>
+              <span class="stat-ring" aria-hidden="true"></span>
+            </div>
+            <p>Average time from posting a help request to receiving your first neighbor offer.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. WARM LINEN SCROLLYTELLING SHEET: HOW RESQLINK WORKS -->
+    <section class="linen-sheet story-section">
+      <div class="pg-container story-grid">
+        <div class="story-art-col">
+          <div class="story-art-sticky js-story-art">
+            <img
+              src="illustrations/story-neighbor.png"
+              alt="Calm neighbor posting a request on a tablet in a cozy armchair"
+              class="story-art-img"
+            />
+          </div>
+        </div>
+
+        <div class="story-steps-col">
+          <span class="section-eyebrow">HOW RESQLINK WORKS</span>
+          <h2 class="section-title">Three calm steps to real-world care</h2>
+
+          <!-- Stepped Diagonal Story List + GSAP ScrollTrigger Dashed SVG Trail -->
+          <div class="stepped-wrap js-stepped-wrap">
+            <!-- SVG Dashed Path + Embedded MotionPath Paper Plane (100% locked coordinate space!) -->
+            <svg
+              class="story-trail-svg"
+              viewBox="0 0 600 620"
+              fill="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <mask id="trail-reveal-mask">
+                  <path
+                    class="js-trail-mask"
+                    d="M 440 42 C 535 76, 560 155, 518 228 C 482 292, 558 362, 540 448 C 522 528, 430 572, 330 590"
+                    stroke="#ffffff"
+                    stroke-width="14"
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+                </mask>
+              </defs>
+              <path
+                id="resq-story-path"
+                class="js-trail-path"
+                d="M 440 42 C 535 76, 560 155, 518 228 C 482 292, 558 362, 540 448 C 522 528, 430 572, 330 590"
+                stroke="#16747d"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                stroke-dasharray="7 10"
+                mask="url(#trail-reveal-mask)"
+                opacity="0.78"
+              />
+              <g class="js-trail-plane">
+                <g transform="translate(-22, -16) scale(0.75)">
+                  <path d="M4 22L58 6L38 42L26 28L4 22Z" fill="#fbf6f1" stroke="#13242e" stroke-width="2.4" stroke-linejoin="round"/>
+                  <path d="M58 6L26 28L28 40L34 32" fill="#eabfa9" stroke="#13242e" stroke-width="2.4" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </svg>
+
+            <article class="step-item step-1 js-step-item">
+              <span class="step-pill pill-c1">01</span>
+              <div>
+                <h3>Post what you need in two minutes</h3>
+                <p>Describe groceries, pharmacy pickup, warm clothes, or tutoring with your preferred time window. No lengthy forms.</p>
+              </div>
+            </article>
+
+            <article class="step-item step-2 js-step-item">
+              <span class="step-pill pill-c2">02</span>
+              <div>
+                <h3>Nearby volunteers offer a hand</h3>
+                <p>Verified neighbors and local associations see your request, read the full details, and send calm, direct offers.</p>
+              </div>
+            </article>
+
+            <article class="step-item step-3 js-step-item">
+              <span class="step-pill pill-c3">03</span>
+              <div>
+                <h3>Choose who to trust &amp; coordinate safely</h3>
+                <p>Review volunteer profiles, pick one offer, message securely in-app, and mark the handoff complete with one tap.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ATMOSPHERIC GRADIENT BAND: CATEGORIES WITH ANIMATED CROPPED SVGs -->
+    <section class="atmo-band categories-section">
+      <div class="pg-container">
+        <div class="band-head js-reveal">
+          <div>
+            <span class="band-eyebrow">FIND YOUR WAY TO HELP</span>
+            <h2>Categories built for everyday mutual aid</h2>
+          </div>
+          <p class="band-lead">
+            Every request is tagged clearly by need, neighborhood, and preferred date so volunteers can step in with confidence.
+          </p>
+        </div>
+
+        <div class="cat-grid">
+          @for (cat of categories; track cat.value) {
+            <a
+              class="cat-card js-cat-card"
+              routerLink="/volunteer/requests"
+              [queryParams]="{ category: cat.value }"
+            >
+              <span class="cat-tag">{{ cat.tag }}</span>
+              <h3>{{ cat.label }}</h3>
+              <p>{{ cat.hint }}</p>
+              <span class="cat-link">
+                <span>BROWSE</span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </span>
+              <div class="cat-svg-wrap" aria-hidden="true">
+                <app-editorial-svg [kind]="cat.svg" />
+              </div>
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. WARM LINEN SHEET: TWO PATHS + COMMUNITY VOICES -->
+    <section class="linen-sheet voices-section">
+      <div class="pg-container">
+        <div class="paths-grid js-reveal">
+          <article class="path-card path-need">
+            <span class="path-chip chip-coral">For Neighbors</span>
+            <h3>If you need help</h3>
+            <p>Whether it is a sudden illness, tight week, or tough season, ask privately and get matched fast.</p>
+            <a routerLink="/beneficiary/new" class="pill-btn pill-coral">
+              <span>Request help now</span>
+              <span class="pill-arrow">→</span>
+            </a>
+          </article>
+
+          <article class="path-card path-give">
+            <span class="path-chip chip-teal">For Volunteers</span>
+            <h3>If you want to help</h3>
+            <p>Give an hour on your own schedule. Browse open requests in your district and build lasting local trust.</p>
+            <a routerLink="/volunteer/requests" class="pill-btn pill-peach">
+              <span>Browse open requests</span>
+              <span class="pill-arrow">↗</span>
+            </a>
+          </article>
+        </div>
+
+        <div class="voices-head js-reveal">
+          <span class="section-eyebrow">COMMUNITY VOICES</span>
+          <h2>Neighbors who felt the difference</h2>
+        </div>
+
+        <div class="voices-grid">
+          @for (v of voices; track v.name) {
+            <article class="voice-card js-voice-card">
+              <div class="voice-avatar" [style.background]="v.bg">{{ v.initials }}</div>
+              <h3>{{ v.name }}</h3>
+              <span class="voice-role">{{ v.role }}</span>
+              <p>“{{ v.quote }}”</p>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CURTAIN-REVEAL GRADIENT CTA BANNER (Circle "Still have questions?" signature motion) -->
+    <section class="cta-curtain-outer">
+      <div class="cta-curtain js-cta-curtain">
+        <div class="pg-container cta-curtain-grid">
+          <div class="cta-copy">
+            <span class="band-eyebrow">READY WHEN YOU ARE</span>
+            <h2>Start a request or lend a hand today</h2>
+            <p>
+              Join verified neighbors and local associations building calmer, faster mutual aid in your district.
+            </p>
+            <div class="hero-actions">
+              <a routerLink="/register" class="pill-btn pill-peach">
+                <span>Create free account</span>
+                <span class="pill-arrow">→</span>
+              </a>
+              <a routerLink="/volunteer/requests" class="pill-btn pill-white">
+                <span>Explore open requests</span>
+                <span class="pill-arrow">↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="cta-phone-wrap js-cta-phone" aria-hidden="true">
+            <div class="cta-mini-plane">
+              <app-editorial-svg kind="paper-plane" />
+            </div>
+            <app-editorial-svg kind="phone-cta" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- ====================================================================== -->
+<!-- TAB 2: TOKENS & PRIMITIVES SPECIMEN                                    -->
+<!-- ====================================================================== -->
+@if (activeTab() === 'tokens') {
+  <div class="lab-page">
+    <div class="pg-container">
+      <span class="section-eyebrow">RESQLINK V2 DESIGN SYSTEM</span>
+      <h1 class="lab-title">Rebalanced Color, Surface &amp; UI Primitives</h1>
+      <p class="lab-sub">Same coastal-teal, coral-red, amber, and deep-ink DNA — softened into warm linen surfaces and atmospheric mesh gradients.</p>
+
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-box" style="background: linear-gradient(135deg, #175c6e 0%, #3b8c97 52%, #eabfa9 100%)"></div><strong>Atmospheric Mesh</strong><span>#175c6e → #3b8c97 → #eabfa9</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#f8f2ec; border:1px solid #e4d8cc"></div><strong>Warm Linen Canvas</strong><span>#f8f2ec</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#13242e"></div><strong>Deep Ink Charcoal</strong><span>#13242e</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#16747d"></div><strong>Coastal Rescue Teal</strong><span>#16747d</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#d9483b"></div><strong>Warm Coral-Red</strong><span>#d9483b</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#eabfa9"></div><strong>Terracotta Peach</strong><span>#eabfa9</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#f2b646"></div><strong>Muted Sun Amber</strong><span>#f2b646</span></div>
+      </div>
+
+      <div class="lab-panels">
+        <div class="lab-card">
+          <h3>Tactile Pill Buttons (Hover to test sweep)</h3>
+          <div class="lab-row">
+            <button type="button" class="pill-btn pill-coral"><span>Request help</span><span class="pill-arrow">→</span></button>
+            <button type="button" class="pill-btn pill-teal"><span>Offer a hand</span><span class="pill-arrow">→</span></button>
+            <button type="button" class="pill-btn pill-peach"><span>Start free</span><span class="pill-arrow">→</span></button>
+            <button type="button" class="pill-btn pill-ink-outline"><span>View details</span><span class="pill-arrow">↗</span></button>
+          </div>
+        </div>
+
+        <div class="lab-card">
+          <h3>Sample Upgraded Request Card</h3>
+          <div class="sample-req-card">
+            <div class="sample-req-top">
+              <span class="badge badge-open">Open</span>
+              <span class="sample-meta">District 4 · 0.6 km away</span>
+            </div>
+            <h4>Weekly groceries &amp; pharmacy pickup</h4>
+            <p>Needed before 6:00 PM today. Contactless porch drop-off preferred.</p>
+            <div class="sample-req-foot">
+              <span>Posted by Elena M.</span>
+              <a routerLink="/volunteer/requests" class="pill-btn pill-teal pill-sm"><span>Offer a hand</span><span class="pill-arrow">→</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ====================================================================== -->
+<!-- TAB 3: SVG & ILLUSTRATION LAB                                          -->
+<!-- ====================================================================== -->
+@if (activeTab() === 'svgs') {
+  <div class="lab-page">
+    <div class="pg-container">
+      <span class="section-eyebrow">HYBRID ASSET VERIFICATION</span>
+      <h1 class="lab-title">Illustrations &amp; Animated Vector SVGs</h1>
+      <p class="lab-sub">Verify clean transparency on both atmospheric gradient and warm linen surfaces, plus hover animations on every category SVG.</p>
+
+      <div class="illus-compare">
+        <div class="illus-box on-gradient">
+          <span class="illus-label">Hero Illustration on Atmospheric Gradient</span>
+          <img src="illustrations/hero-community.png" alt="Hero community illustration" />
+        </div>
+        <div class="illus-box on-linen">
+          <span class="illus-label">Story Illustration on Warm Linen (#f8f2ec)</span>
+          <img src="illustrations/story-neighbor.png" alt="Story neighbor illustration" />
+        </div>
+      </div>
+
+      <h3 class="lab-subhead">Animated Category SVGs (Hover each card)</h3>
+      <div class="svg-gallery">
+        @for (cat of categories; track cat.value) {
+          <div class="cat-card svg-tile">
+            <span class="cat-tag">{{ cat.tag }}</span>
+            <h4>{{ cat.label }}</h4>
+            <div class="svg-tile-art">
+              <app-editorial-svg [kind]="cat.svg" />
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

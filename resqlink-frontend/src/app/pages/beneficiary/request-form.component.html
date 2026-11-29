@@ -1,8 +1,14 @@
 <div class="container page narrow">
-  <a class="back" [routerLink]="backLink">Back</a>
+  <a class="back" [routerLink]="backLink">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    <span>Back</span>
+  </a>
 
   <div class="page-head">
     <div>
+      <span class="eyebrow">{{ editing ? 'Update request' : (associationMode ? 'Association request' : 'New request') }}</span>
       <h1>{{ editing ? 'Edit request' : (associationMode ? 'Create association request' : 'Request help') }}</h1>
       <p>{{ editing ? 'Volunteers will see the updated information straight away.' : 'Tell volunteers what you need. You can edit or cancel the request while it is open.' }}</p>
     </div>
@@ -20,14 +26,14 @@
       </div>
     </div>
   } @else {
-    <form class="card card-pad" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form class="card form-card rq-sheet-in" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <fieldset class="field cats">
         <legend class="label">What kind of help do you need?</legend>
         <div class="tiles">
           @for (c of categories; track c.value) {
             <label class="tile" [class.selected]="form.controls.category.value === c.value">
               <input type="radio" class="sr-only" formControlName="category" [value]="c.value" (change)="pick(c.value)">
-              <app-category-icon [category]="c.value" [size]="40" />
+              <app-category-icon [category]="c.value" [size]="42" />
               <span class="tn">{{ c.label }}</span>
               <span class="th">{{ c.hint }}</span>
             </label>

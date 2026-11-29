@@ -70,12 +70,12 @@
           <a routerLink="/beneficiary/new" routerLinkActive="active">New request</a>
         } @else if (a === 'volunteer') {
           <a routerLink="/volunteer/requests" routerLinkActive="active">Browse requests</a>
-          @if (auth.isAuthenticated()) {
+          @if (auth.role() === 'VOLUNTEER' || auth.role() === 'ADMIN') {
             <a routerLink="/volunteer/offers" routerLinkActive="active">My offers</a>
             <a routerLink="/volunteer/history" routerLinkActive="active">Intervention history</a>
           }
         } @else {
-          <a routerLink="/association/requests" routerLinkActive="active">Association requests</a>
+          <a routerLink="/association/requests" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Association requests</a>
           <a routerLink="/association/statistics" routerLinkActive="active">Association statistics</a>
           <a routerLink="/association/requests/new" routerLinkActive="active">New association request</a>
         }

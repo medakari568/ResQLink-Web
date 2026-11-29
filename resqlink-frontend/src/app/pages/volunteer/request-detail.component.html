@@ -1,5 +1,10 @@
 <div class="container page">
-  <a class="back" routerLink="/volunteer/requests">All requests</a>
+  <a class="back" routerLink="/volunteer/requests">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    <span>All requests</span>
+  </a>
 
   @if (loading()) {
     <div class="card card-pad" aria-busy="true">
@@ -16,7 +21,7 @@
   } @else if (request()) {
     @let r = request()!;
     <div class="layout">
-      <div class="stack">
+      <div class="stack rq-sheet-in">
         <app-request-summary [request]="r" />
         @if (auth.isAuthenticated()) {
           <div class="row report-row">
@@ -27,10 +32,13 @@
         }
       </div>
 
-      <aside class="card panel" aria-labelledby="offer-title">
+      <aside class="card panel rq-sheet-in" aria-labelledby="offer-title">
         @if (myOffer(); as mine) {
-          <h2 id="offer-title">Your offer</h2>
-          <div class="sent">
+          <div class="panel-head">
+            <span class="eyebrow">Volunteer response</span>
+            <h2 id="offer-title">Your offer</h2>
+          </div>
+          <div class="sent rq-fade-in">
             <app-status-badge [value]="mine.status" />
             <p>
               @switch (mine.status) {
@@ -42,14 +50,21 @@
           </div>
           <a routerLink="/volunteer/offers" class="btn btn-outline btn-block">See all my offers</a>
         } @else if (r.status !== 'OPEN') {
-          <h2 id="offer-title">Offers are closed</h2>
-          <p class="muted">
+          <div class="panel-head">
+            <span class="eyebrow">Request closed</span>
+            <h2 id="offer-title">Offers are closed</h2>
+          </div>
+          <p class="panel-note muted">
             {{ r.status === 'ASSIGNED' ? 'A volunteer has already been chosen for this request.' : 'This request was cancelled.' }}
           </p>
           <a routerLink="/volunteer/requests" class="btn btn-primary btn-block">Browse other requests</a>
         } @else {
-          <h2 id="offer-title">Offer your help</h2>
-          <p class="muted">
+          <div class="panel-head">
+            <span class="eyebrow">Respond to request</span>
+            <h2 id="offer-title">Offer your help</h2>
+          </div>
+          <p class="offer-count">
+            <span class="count-dot" aria-hidden="true"></span>
             {{ offers().length === 0 ? 'No volunteer has offered yet. You could be the first.'
               : offers().length === 1 ? '1 volunteer has offered so far.' : offers().length + ' volunteers have offered so far.' }}
           </p>

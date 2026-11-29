@@ -1,11 +1,130 @@
-.filters { padding: 1.25rem 1.4rem .4rem; margin-bottom: 1.75rem; }
-.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
-.chip { min-height: 40px; padding: .45rem 1.05rem; border-radius: 999px; border: 1.5px solid #b9cad2; background: #fff; color: var(--ink);
-  font: 600 .95rem var(--font-body); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
-.chip:hover { border-color: var(--ink); }
-.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
-.fields { display: grid; grid-template-columns: 1fr 220px auto; gap: 0 1.25rem; align-items: end; }
-.clear { margin-bottom: 1.25rem; min-height: 48px; }
-.count { margin: 0 0 .75rem; font-weight: 600; }
-.retry { margin-left: auto; }
-@media (max-width: 760px) { .fields { grid-template-columns: 1fr; } .clear { justify-self: start; margin-top: -.5rem; } }
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+}
+
+.filters {
+  padding: 1.45rem 1.55rem 0.45rem;
+  margin-bottom: 2rem;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.chips-wrap {
+  display: grid;
+  gap: 0.65rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.chips-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0.45rem 1.05rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 0.92rem/1 var(--font-body);
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease-editorial),
+    border-color 0.2s var(--ease-editorial),
+    color 0.2s var(--ease-editorial),
+    transform 0.2s var(--ease-editorial),
+    box-shadow 0.2s var(--ease-editorial);
+}
+
+.chip:hover {
+  border-color: var(--peach);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.chip.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: 0 8px 18px -10px rgba(19, 36, 46, 0.45);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 220px auto;
+  gap: 0 1.25rem;
+  align-items: end;
+}
+
+.clear {
+  margin-bottom: 1.25rem;
+  min-height: 48px;
+}
+
+.results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.count {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.75rem;
+  border-radius: 999px;
+  background: var(--teal-tint);
+  color: var(--teal-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.browse-card-item {
+  display: block;
+}
+
+.retry {
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .filters {
+    padding: 1.2rem 1.2rem 0.35rem;
+  }
+
+  .fields {
+    grid-template-columns: 1fr;
+  }
+
+  .clear {
+    justify-self: start;
+    margin-top: -0.5rem;
+  }
+}

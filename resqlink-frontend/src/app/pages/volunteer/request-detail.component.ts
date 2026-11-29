@@ -1,10 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { describeError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { AssistanceRequest, VolunteerOffer } from '../../core/models';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { SessionService } from '../../core/session.service';
@@ -20,7 +21,7 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
   templateUrl: './request-detail.component.html',
   styleUrl: './request-detail.component.css'
 })
-export class VolunteerRequestDetailComponent implements OnInit {
+export class VolunteerRequestDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
@@ -28,6 +29,9 @@ export class VolunteerRequestDetailComponent implements OnInit {
   private readonly offerApi = inject(OfferApi);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly id = this.route.snapshot.paramMap.get('id')!;
 
@@ -54,6 +58,23 @@ export class VolunteerRequestDetailComponent implements OnInit {
   });
 
   ngOnInit(): void { this.load(); }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.from('.back', { y: 10, opacity: 0, duration: 0.3, ease: 'power3.out', clearProps: 'transform,opacity' });
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
+  }
 
   private normalize(v: string | null): string { return (v ?? '').trim().toLowerCase(); }
 

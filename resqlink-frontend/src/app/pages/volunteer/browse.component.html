@@ -1,21 +1,26 @@
 <div class="container page">
   <div class="page-head">
     <div>
+      <span class="eyebrow">Volunteer board</span>
       <h1>Requests waiting for a volunteer</h1>
       <p>Find someone you can help. Filter by type of help, place and date.</p>
     </div>
   </div>
 
   <form class="filters card" [formGroup]="form" (submit)="$event.preventDefault()" role="search" aria-label="Filter requests">
-    <div class="chips" role="group" aria-label="Type of help">
-      <button type="button" class="chip" [class.on]="!form.controls.category.value" [attr.aria-pressed]="!form.controls.category.value" (click)="setCategory('')">All</button>
-      @for (c of categories; track c.value) {
-        <button type="button" class="chip" [class.on]="form.controls.category.value === c.value"
-                [attr.aria-pressed]="form.controls.category.value === c.value" (click)="setCategory(c.value)">
-          {{ c.label }}
-        </button>
-      }
+    <div class="chips-wrap">
+      <span class="chips-label">Category</span>
+      <div class="chips" role="group" aria-label="Type of help">
+        <button type="button" class="chip" [class.on]="!form.controls.category.value" [attr.aria-pressed]="!form.controls.category.value" (click)="setCategory('')">All</button>
+        @for (c of categories; track c.value) {
+          <button type="button" class="chip" [class.on]="form.controls.category.value === c.value"
+                  [attr.aria-pressed]="form.controls.category.value === c.value" (click)="setCategory(c.value)">
+            {{ c.label }}
+          </button>
+        }
+      </div>
     </div>
+
     <div class="fields">
       <div class="field">
         <label for="loc">Location</label>
@@ -51,10 +56,15 @@
         </app-empty-state>
       }
     } @else {
-      <p class="count muted">{{ items().length }} {{ items().length === 1 ? 'request' : 'requests' }}</p>
+      <div class="results-bar">
+        <p class="count">{{ items().length }} {{ items().length === 1 ? 'request' : 'requests' }} available</p>
+        @if (hasFilters) {
+          <span class="filter-pill">Filtered view</span>
+        }
+      </div>
       <div class="grid-cards">
         @for (r of items(); track r.id) {
-          <app-request-card [request]="r" [link]="['/volunteer/requests', r.id]" [showStatus]="false">
+          <app-request-card class="browse-card-item" [request]="r" [link]="['/volunteer/requests', r.id]" [showStatus]="false">
             <a [routerLink]="['/volunteer/requests', r.id]" class="btn btn-primary btn-sm">View details</a>
           </app-request-card>
         }

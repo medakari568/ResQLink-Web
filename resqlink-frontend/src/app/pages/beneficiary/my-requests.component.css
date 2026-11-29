@@ -1,12 +1,108 @@
-.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0 0 1.5rem; }
-.summary .card { padding: 1rem 1.25rem; }
-.summary dt { font-size: .9rem; font-weight: 600; color: var(--muted); }
-.summary dd { margin: 0; font: 800 2rem/1.2 var(--font-display); }
-.count { padding: .1rem .55rem; border-radius: 999px; background: rgba(255,255,255,.2); font-size: .8rem; }
-.retry { margin-left: auto; }
-.track { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: center; margin-top: 3rem; padding: 1.5rem; }
-.track h3 { margin-bottom: .2rem; }
-.track p { margin: 0; }
-.track form { flex: 1 1 340px; flex-wrap: nowrap; }
-.track .input { flex: 1; }
-@media (max-width: 560px) { .summary { grid-template-columns: 1fr; } .track form { flex-wrap: wrap; } }
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.15rem;
+  margin: 0 0 1.85rem;
+}
+
+.stat {
+  padding: 1.2rem 1.4rem;
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.stat dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.stat-open .dot { background: var(--sun); }
+.stat-assigned .dot { background: var(--ok); }
+.stat-cancelled .dot { background: var(--muted); }
+
+.stat dd {
+  margin: 0;
+  font: 800 2.15rem/1.1 var(--font-display);
+  color: var(--ink);
+}
+
+.count {
+  padding: 0.14rem 0.58rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.retry {
+  margin-left: auto;
+}
+
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 3rem;
+  padding: 1.65rem 1.8rem;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.track h3 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.track p {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.track form {
+  flex: 1 1 340px;
+  flex-wrap: nowrap;
+}
+
+.track .input {
+  flex: 1;
+}
+
+@media (max-width: 560px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .track {
+    padding: 1.35rem;
+  }
+
+  .track form {
+    flex-wrap: wrap;
+  }
+}

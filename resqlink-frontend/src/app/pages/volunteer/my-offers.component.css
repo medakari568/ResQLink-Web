@@ -1,45 +1,97 @@
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+}
+
+.rating-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.35rem;
+  margin-bottom: 1.5rem;
+  background: var(--surface);
+  border-color: var(--peach);
+}
+
+.rating-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--sun-tint);
+  color: #8a5600;
+  flex: none;
+}
+
+.rating-banner p {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
 
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: .9rem;
+  gap: 1.1rem;
 }
 
 .item {
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
-  padding: 1.15rem 1.3rem;
+  gap: 1.1rem;
+  padding: 1.4rem 1.5rem;
   flex-wrap: wrap;
+  border-radius: var(--radius-card);
+  transition: box-shadow 0.25s var(--ease-editorial), border-color 0.25s var(--ease-editorial);
+}
+
+.item:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--peach);
 }
 
 .body {
   flex: 1;
   min-width: 220px;
   display: grid;
-  gap: .1rem;
+  gap: 0.25rem;
 }
 
-.body p {
-  margin: .4rem 0 0;
+.meta {
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.status-msg {
+  margin: 0.4rem 0 0;
+  font-size: 0.94rem;
+  color: var(--ink);
 }
 
 .title {
-  font: 700 1.15rem var(--font-display);
+  font: 700 1.18rem/1.25 var(--font-display);
   color: var(--ink);
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: color 0.2s var(--ease-editorial);
 }
 
 .title:hover {
   color: var(--teal);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .banner {
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
   align-items: center;
   justify-content: space-between;
 }
@@ -47,7 +99,7 @@
 .offer-actions {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: 0.75rem;
   margin-left: auto;
   flex-wrap: wrap;
 }
@@ -57,11 +109,13 @@
 .intervention-section {
   flex: 0 0 100%;
   width: 100%;
-  border-top: 1px solid var(--line, #e2e8f0);
-  margin-top: .35rem;
-  padding-top: 1rem;
+  margin-top: 0.35rem;
+  padding: 1.2rem 1.3rem;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
   display: grid;
-  gap: 1rem;
+  gap: 1.1rem;
 }
 
 .intervention-heading {
@@ -73,7 +127,7 @@
 
 .intervention-heading h3 {
   margin: 0;
-  font-size: .95rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--ink);
 }
@@ -90,25 +144,30 @@
   position: relative;
   display: grid;
   align-content: start;
-  gap: .35rem;
-  padding: 1.15rem .75rem 0 0;
-  border-top: 2px solid var(--line, #e2e8f0);
-  color: var(--muted, #64748b);
+  gap: 0.3rem;
+  padding: 1.1rem 0.75rem 0 0;
+  border-top: 2px solid var(--line);
+  color: var(--muted);
+  transition: border-color 0.35s var(--ease-editorial), color 0.3s var(--ease-editorial);
 }
 
 .progress-step:not(:last-child) {
-  margin-right: .5rem;
+  margin-right: 0.5rem;
 }
 
 .step-marker {
   position: absolute;
-  top: -.4rem;
+  top: -0.44rem;
   left: 0;
-  width: .7rem;
-  height: .7rem;
+  width: 0.76rem;
+  height: 0.76rem;
   border-radius: 50%;
-  background: var(--line, #cbd5e1);
-  border: 2px solid white;
+  background: var(--line);
+  border: 2px solid var(--bg);
+  transition:
+    background-color 0.35s var(--ease-editorial),
+    transform 0.35s var(--ease-editorial),
+    box-shadow 0.35s var(--ease-editorial);
 }
 
 .progress-step.is-done,
@@ -122,29 +181,41 @@
   background: var(--teal);
 }
 
+.progress-step.is-current .step-marker {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px rgba(22, 116, 125, 0.16);
+}
+
 .step-title {
-  font-size: .85rem;
-  font-weight: 650;
+  font-size: 0.86rem;
+  font-weight: 700;
 }
 
 .step-detail {
-  font-size: .75rem;
-  color: var(--muted, #64748b);
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 .intervention-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.85rem 1rem;
   flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
 }
 
 .intervention-actions p {
   margin: 0;
+  font-size: 0.9rem;
 }
 
 @media (max-width: 520px) {
+  .item {
+    padding: 1.15rem;
+  }
+
   .offer-actions {
     width: 100%;
     margin-left: 0;
@@ -156,15 +227,15 @@
   }
 
   .progress-step {
-    padding-right: .25rem;
+    padding-right: 0.25rem;
   }
 
   .step-title {
-    font-size: .78rem;
+    font-size: 0.78rem;
   }
 
   .step-detail {
-    font-size: .68rem;
+    font-size: 0.7rem;
     overflow-wrap: anywhere;
   }
 }

@@ -1,7 +1,7 @@
-
 <div class="container page">
   <div class="page-head">
     <div>
+      <span class="eyebrow">Volunteer activity</span>
       <h1>My offers</h1>
       <p>Every offer you sent from this device, with its latest status.</p>
     </div>
@@ -10,10 +10,17 @@
 
   @if (ratingSummary(); as summary) {
     @if (summary.count > 0) {
-      <p class="notice notice-info">
-        Your volunteer rating: <strong>{{ summary.average | number: '1.1-1' }}/5</strong>
-        from {{ summary.count }} {{ summary.count === 1 ? 'rating' : 'ratings' }}.
-      </p>
+      <div class="rating-banner card rq-fade-in">
+        <span class="rating-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+        </span>
+        <p>
+          Your volunteer rating: <strong>{{ summary.average | number: '1.1-1' }}/5</strong>
+          <span class="muted">from {{ summary.count }} {{ summary.count === 1 ? 'rating' : 'ratings' }}.</span>
+        </p>
+      </div>
     }
   }
 
@@ -35,13 +42,13 @@
 
     <ul class="list">
       @for (row of rows(); track row.offerId) {
-        <li class="card item">
+        <li class="card item rq-item-in">
           @if (row.request; as r) {
-            <app-category-icon [category]="r.category" />
+            <app-category-icon [category]="r.category" [size]="46" />
             <div class="body">
               <a class="title" [routerLink]="['/volunteer/requests', r.id]">{{ r.title }}</a>
-              <span class="muted">{{ r.location }} · {{ r.preferredDate | date: 'd MMM y' }}</span>
-              <p>{{ message(row) }}</p>
+              <span class="meta muted">{{ r.location }} · {{ r.preferredDate | date: 'd MMM y' }}</span>
+              <p class="status-msg">{{ message(row) }}</p>
             </div>
           } @else {
             <div class="body">
@@ -66,7 +73,7 @@
             </div>
 
             @if (o.status === 'ACCEPTED') {
-              <div class="intervention-section">
+              <div class="intervention-section rq-fade-in">
                 <div class="intervention-heading">
                   <h3>Intervention progress</h3>
                   @if (row.intervention; as intervention) {

@@ -1,9 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { describeError } from '../../core/api-error';
 import { AssistanceRequest } from '../../core/models';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { SessionService } from '../../core/session.service';
@@ -20,11 +21,14 @@ import { RequestCardComponent } from '../../shared/request-card.component';
   templateUrl: './my-requests.component.html',
   styleUrl: './my-requests.component.css'
 })
-export class MyRequestsComponent implements OnInit {
+export class MyRequestsComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly requests = inject(RequestApi);
   private readonly offers = inject(OfferApi);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -42,6 +46,30 @@ export class MyRequestsComponent implements OnInit {
   readonly cancelled = computed(() => this.items().filter(r => r.status === 'CANCELLED').length);
 
   ngOnInit(): void { this.load(); }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.from(['.page-head', '.track'], {
+            y: 14,
+            opacity: 0,
+            duration: 0.38,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity'
+          });
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
+  }
 
   load(): void {
     this.loading.set(true);

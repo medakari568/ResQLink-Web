@@ -1,6 +1,7 @@
 <div class="container page">
   <div class="page-head">
     <div>
+      <span class="eyebrow">Beneficiary workspace</span>
       <h1>My requests</h1>
       <p>Follow your requests, check who offered to help and choose a volunteer.</p>
     </div>
@@ -22,15 +23,15 @@
       <a routerLink="/beneficiary/new" class="btn btn-danger">Request help</a>
     </app-empty-state>
   } @else {
-    <dl class="summary">
-      <div class="card"><dt>Open</dt><dd>{{ open() }}</dd></div>
-      <div class="card"><dt>Assigned</dt><dd>{{ assigned() }}</dd></div>
-      <div class="card"><dt>Cancelled</dt><dd>{{ cancelled() }}</dd></div>
+    <dl class="summary rq-fade-in">
+      <div class="card stat stat-open"><dt><span class="dot" aria-hidden="true"></span>Open</dt><dd>{{ open() }}</dd></div>
+      <div class="card stat stat-assigned"><dt><span class="dot" aria-hidden="true"></span>Assigned</dt><dd>{{ assigned() }}</dd></div>
+      <div class="card stat stat-cancelled"><dt><span class="dot" aria-hidden="true"></span>Cancelled</dt><dd>{{ cancelled() }}</dd></div>
     </dl>
 
     <div class="grid-cards">
       @for (r of items(); track r.id) {
-        <app-request-card [request]="r" [link]="['/beneficiary/requests', r.id]">
+        <app-request-card class="rq-item-in" [request]="r" [link]="['/beneficiary/requests', r.id]">
           <a [routerLink]="['/beneficiary/requests', r.id]" class="btn btn-primary btn-sm">
             {{ r.status === 'OPEN' ? 'View offers' : 'View' }}
             @if (countLabel(r.id); as c) { <span class="count">{{ c }}</span> }
@@ -46,12 +47,13 @@
 
   <section class="track card" aria-labelledby="track-title">
     <div>
+      <span class="eyebrow">Cross-device tracking</span>
       <h3 id="track-title">Add an existing request</h3>
       <p class="muted">Posted from another device? Paste the request ID to follow it here.</p>
     </div>
     <form class="row" (ngSubmit)="addById()">
       <label class="sr-only" for="track-id">Request ID</label>
-      <input id="track-id" name="trackId" class="input" [(ngModel)]="trackId" placeholder="Request ID" autocomplete="off">
+      <input id="track-id" name="trackId" class="input" [(ngModel)]="trackId" placeholder="Paste request ID" autocomplete="off">
       <button type="submit" class="btn btn-outline" [disabled]="!trackId.trim() || tracking()">
         @if (tracking()) { <span class="spinner"></span> }
         Add request

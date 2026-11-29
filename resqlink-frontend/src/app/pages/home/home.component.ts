@@ -1,30 +1,68 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
-import { AssistanceRequest, CATEGORIES, categoryMeta } from '../../core/models';
+import { AssistanceRequest, CATEGORIES, RequestCategory } from '../../core/models';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { RequestApi } from '../../core/request.service';
-import { CategoryIconComponent } from '../../shared/category-icon.component';
-import { LifebuoyComponent } from '../../shared/logo.component';
+import { EditorialSvgComponent, EditorialSvgKind } from '../../shared/editorial-svg.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, DatePipe, LifebuoyComponent, CategoryIconComponent],
+  imports: [RouterLink, DatePipe, EditorialSvgComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css'
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly api = inject(RequestApi);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly motion = inject(MotionService);
+  private session: MotionSession | null = null;
 
   readonly categories = CATEGORIES;
   readonly latest = signal<AssistanceRequest | null>(null);
 
   readonly steps = [
-    { title: 'Post your request', text: 'Choose a category, describe what you need, and say where and when.' },
-    { title: 'Volunteers offer help', text: 'People nearby read your request and offer their time.' },
-    { title: 'You pick someone', text: 'Compare the offers and choose the volunteer you trust.' },
-    { title: 'Help arrives', text: 'Your request is marked as assigned and the other offers are closed.' }
+    {
+      num: '01',
+      title: 'Post your request',
+      text: 'Choose a category, describe what you need, and say where and when in about two minutes.'
+    },
+    {
+      num: '02',
+      title: 'Volunteers offer help',
+      text: 'People nearby and local associations read your request and send calm, direct offers.'
+    },
+    {
+      num: '03',
+      title: 'Choose who to trust & receive help',
+      text: 'Compare offers, pick one volunteer, coordinate safely in-app, and mark the handoff complete.'
+    }
+  ];
+
+  readonly voices = [
+    {
+      initials: 'EM',
+      name: 'Elena M.',
+      role: 'Beneficiary · District 4',
+      bg: '#f4d7c7',
+      quote: 'When I was recovering at home, a neighbor brought groceries the same afternoon. Calm, respectful, zero awkwardness.'
+    },
+    {
+      initials: 'KB',
+      name: 'Karim B.',
+      role: 'Volunteer · 18 interventions',
+      bg: '#d8efef',
+      quote: 'I filter by my neighborhood on Saturday mornings and pick one practical thing I can actually help with.'
+    },
+    {
+      initials: 'SR',
+      name: 'Sonia R.',
+      role: 'Association Coordinator',
+      bg: '#fdeec9',
+      quote: 'ResQLink replaced scattered group chats with one clear dispatch flow our whole volunteer team trusts.'
+    }
   ];
 
   ngOnInit(): void {
@@ -35,5 +73,158 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  label(c: AssistanceRequest['category']): string { return categoryMeta(c).label; }
+  ngAfterViewInit(): void {
+    const root = this.host.nativeElement;
+
+    this.session = this.motion.createSession(
+      root,
+      ({ gsap, ScrollTrigger, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          // 1. Hero Entrance
+          const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+          heroTl
+            .from('.js-hero-stagger', { y: 28, opacity: 0, duration: 0.72, stagger: 0.09 })
+            .from('.js-hero-art', { y: 34, opacity: 0, scale: 0.96, duration: 0.85 }, '-=0.55')
+            .from(['.js-float-plane', '.js-float-chip'], { y: 18, opacity: 0, duration: 0.6, stagger: 0.12 }, '-=0.45');
+
+          gsap.to('.js-float-plane', { y: -10, rotation: 4, duration: 2.6, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+          gsap.to('.js-float-chip', { y: -6, duration: 3.1, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+          // 2. Overlapping Stats Sheet gentle rise
+          gsap.from('.js-stats-sheet', {
+            y: 40,
+            opacity: 0.88,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: '.js-stats-sheet', start: 'top 95%', end: 'top 65%', scrub: 0.6 }
+          });
+
+          // 3. Stepped Story Cards + Scrubbed Dashed SVG Path & Paper Plane
+          gsap.from('.js-step-item', {
+            y: 30,
+            opacity: 0,
+            duration: 0.68,
+            stagger: 0.15,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: '.js-stepped-wrap', start: 'top 80%', once: true }
+          });
+
+          const trailMask = root.querySelector('.js-trail-mask') as SVGPathElement | null;
+          const trailPath = root.querySelector('.js-trail-path') as SVGPathElement | null;
+          const trailPlane = root.querySelector('.js-trail-plane') as SVGGElement | null;
+          if (trailMask && trailPath && trailPlane && window.innerWidth > 960) {
+            const len = trailMask.getTotalLength();
+            gsap.set(trailMask, { strokeDasharray: len, strokeDashoffset: len });
+
+            const trailTl = gsap.timeline({
+              scrollTrigger: {
+                trigger: '.js-stepped-wrap',
+                start: 'top 76%',
+                end: 'bottom 52%',
+                scrub: 0.7
+              }
+            });
+
+            trailTl
+              .to(trailMask, { strokeDashoffset: 0, ease: 'none' }, 0)
+              .to(
+                trailPlane,
+                {
+                  motionPath: {
+                    path: trailPath,
+                    align: trailPath,
+                    alignOrigin: [0.5, 0.5],
+                    autoRotate: true
+                  },
+                  ease: 'none'
+                },
+                0
+              );
+          }
+
+          // 4. Category Cards Staggered Reveal
+          gsap.from('.js-cat-card', {
+            y: 32,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: '.cat-grid', start: 'top 90%', once: true }
+          });
+
+          // 5. Editorial Reveals & Community Voices
+          root.querySelectorAll('.js-reveal').forEach((el: Element) => {
+            gsap.from(el, {
+              y: 24,
+              opacity: 0,
+              duration: 0.65,
+              ease: 'power3.out',
+              scrollTrigger: { trigger: el, start: 'top 92%', once: true }
+            });
+          });
+
+          gsap.from('.js-voice-card', {
+            y: 28,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.1,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: '.voices-grid', start: 'top 92%', once: true }
+          });
+
+          // 6. Signature Curtain-Reveal CTA Banner
+          gsap.fromTo(
+            '.js-cta-curtain',
+            { clipPath: 'inset(12% 4% 12% 4% round 46px)', scale: 0.97 },
+            {
+              clipPath: 'inset(0% 0% 0% 0% round 46px)',
+              scale: 1,
+              ease: 'power2.out',
+              scrollTrigger: { trigger: '.cta-curtain-outer', start: 'top 92%', end: 'top 48%', scrub: 0.7 }
+            }
+          );
+
+          gsap.from('.js-cta-phone', {
+            y: 36,
+            opacity: 0,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: '.cta-curtain-outer', start: 'top 88%', once: true }
+          });
+
+          const imgs = Array.from(root.querySelectorAll('img'));
+          imgs.forEach((img) => {
+            if (!img.complete) {
+              img.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+            }
+          });
+          setTimeout(() => ScrollTrigger.refresh(), 250);
+          ScrollTrigger.refresh();
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.session?.destroy();
+    this.session = null;
+  }
+
+  categorySvg(c: RequestCategory): EditorialSvgKind {
+    switch (c) {
+      case 'GROCERIES': return 'groceries';
+      case 'CLOTHING': return 'clothes';
+      case 'TUTORING': return 'tutoring';
+      default: return 'general';
+    }
+  }
+
+  categoryTag(c: RequestCategory): string {
+    switch (c) {
+      case 'GROCERIES': return 'DAILY ESSENTIALS';
+      case 'CLOTHING': return 'WARMTH';
+      case 'TUTORING': return 'LEARNING';
+      default: return 'COMMUNITY';
+    }
+  }
 }

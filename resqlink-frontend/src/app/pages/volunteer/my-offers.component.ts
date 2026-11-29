@@ -1,6 +1,6 @@
 
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 
@@ -12,6 +12,7 @@ import {
   RatingSummary
 } from '../../core/models';
 
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { InterventionApi } from '../../core/intervention.service';
@@ -47,12 +48,15 @@ interface OfferRow {
   templateUrl: './my-offers.component.html',
   styleUrl: './my-offers.component.css'
 })
-export class MyOffersComponent implements OnInit {
+export class MyOffersComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly requests = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly loading = signal(true);
   readonly rows = signal<OfferRow[]>([]);
@@ -63,6 +67,23 @@ export class MyOffersComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.from('.page-head', { y: 14, opacity: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' });
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
   }
 
   load(): void {

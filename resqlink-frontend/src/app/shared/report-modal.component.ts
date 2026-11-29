@@ -35,8 +35,8 @@ const REASON_OPTIONS: { value: ReportReason; label: string }[] = [
   imports: [ReactiveFormsModule],
   template: `
     @if (open) {
-      <div class="backdrop" (click)="close()">
-        <div class="dialog card" role="dialog" aria-modal="true"
+      <div class="backdrop rq-fade-in" (click)="close()">
+        <div class="dialog rq-sheet-in" role="dialog" aria-modal="true"
              aria-labelledby="report-modal-title"
              (click)="$event.stopPropagation()">
           <div class="modal-head">
@@ -48,39 +48,44 @@ const REASON_OPTIONS: { value: ReportReason; label: string }[] = [
             </div>
             <button type="button" class="close-btn" (click)="close()"
                     [disabled]="submitting()" aria-label="Close modal">
-              ×
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
             </button>
           </div>
 
-          @if (error()) {
-            <div class="notice notice-error" role="alert">
-              <p>{{ error() }}</p>
-            </div>
-          }
-
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <div class="field">
-              <label for="report-reason">Reason</label>
-              <select id="report-reason" class="input" formControlName="reason"
-                      [class.invalid]="invalid('reason')">
-                @for (opt of reasons; track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="field">
-              <label for="report-details">Details</label>
-              <textarea id="report-details" class="input" formControlName="details"
-                        rows="4" maxlength="1000"
-                        placeholder="Describe what happened so moderators can review."
-                        [class.invalid]="invalid('details')"></textarea>
-              @if (invalid('details')) {
-                <span class="field-error">Please explain why you are reporting this.</span>
+            <div class="modal-body">
+              @if (error()) {
+                <div class="notice notice-error" role="alert">
+                  <p>{{ error() }}</p>
+                </div>
               }
+
+              <div class="field">
+                <label for="report-reason">Reason</label>
+                <select id="report-reason" class="input" formControlName="reason"
+                        [class.invalid]="invalid('reason')">
+                  @for (opt of reasons; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="field last-field">
+                <label for="report-details">Details</label>
+                <textarea id="report-details" class="input" formControlName="details"
+                          rows="4" maxlength="1000"
+                          placeholder="Describe what happened so moderators can review."
+                          [class.invalid]="invalid('details')"></textarea>
+                @if (invalid('details')) {
+                  <span class="field-error">Please explain why you are reporting this.</span>
+                }
+              </div>
             </div>
 
-            <div class="row end">
+            <div class="modal-foot">
               <button type="button" class="btn btn-outline btn-sm"
                       (click)="close()" [disabled]="submitting()">
                 Cancel
@@ -102,13 +107,17 @@ const REASON_OPTIONS: { value: ReportReason; label: string }[] = [
       z-index: 95;
       display: grid;
       place-items: center;
-      padding: 1rem;
-      background: rgba(12, 42, 56, .55);
+      padding: 1.25rem;
+      background: rgba(19, 36, 46, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
     .dialog {
-      width: min(500px, 100%);
-      padding: 1.5rem;
-      box-shadow: var(--shadow-md);
+      width: min(510px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
       max-height: 92vh;
       overflow-y: auto;
     }
@@ -117,23 +126,55 @@ const REASON_OPTIONS: { value: ReportReason; label: string }[] = [
       justify-content: space-between;
       align-items: flex-start;
       gap: 1rem;
-      margin-bottom: 1rem;
+      padding: 1.45rem 1.75rem 1.15rem;
+      border-bottom: 1px solid var(--line);
     }
-    .modal-head h3 { margin: 0; }
-    .target-label { margin: .25rem 0 0; font-size: .92rem; overflow-wrap: anywhere; }
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1.3rem;
+      color: var(--ink);
+    }
+    .target-label {
+      margin: 0.25rem 0 0;
+      font-size: 0.92rem;
+      overflow-wrap: anywhere;
+    }
     .close-btn {
-      background: none;
-      border: 0;
-      font-size: 1.5rem;
-      line-height: 1;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1px solid var(--line);
       color: var(--muted);
       cursor: pointer;
-      padding: .15rem .35rem;
+      transition: background-color 0.2s var(--ease-editorial), color 0.2s var(--ease-editorial);
     }
-    .close-btn:hover:not(:disabled) { color: var(--ink); }
-    .notice-error { margin-bottom: 1rem; }
-    textarea.input { min-height: 110px; }
-    .end { justify-content: flex-end; margin-top: .5rem; }
+    .close-btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      color: var(--ink);
+      transform: scale(1.04);
+    }
+    .close-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .modal-body {
+      padding: 1.35rem 1.75rem 1.45rem;
+    }
+    .last-field { margin-bottom: 0; }
+    .notice-error { margin-bottom: 1.15rem; }
+    textarea.input { min-height: 112px; }
+    .modal-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      padding: 1.05rem 1.75rem;
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+    }
   `]
 })
 export class ReportModalComponent implements OnChanges {

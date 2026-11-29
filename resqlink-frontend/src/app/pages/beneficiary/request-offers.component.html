@@ -1,5 +1,10 @@
 <div class="container page">
-  <a class="back" routerLink="/beneficiary/requests">My requests</a>
+  <a class="back" routerLink="/beneficiary/requests">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+    <span>My requests</span>
+  </a>
 
   @if (loading()) {
     <div class="card card-pad" aria-busy="true">
@@ -16,148 +21,162 @@
   } @else if (request()) {
     @let r = request()!;
     <div class="layout">
-      <div class="stack">
+      <div class="stack rq-sheet-in">
         <app-request-summary [request]="r" />
         @if (isOpen()) {
-          <div class="row">
+          <div class="row request-actions">
             <a [routerLink]="['/beneficiary/requests', r.id, 'edit']" class="btn btn-outline btn-sm">Edit request</a>
             <button type="button" class="btn btn-ghost is-danger btn-sm" (click)="confirmCancel.set(true)">Cancel request</button>
           </div>
         }
       </div>
 
-      <section aria-labelledby="offers-title" class="offers">
-        <h2 id="offers-title">Volunteer offers</h2>
-
-        
-@if (accepted(); as a) {
-  <div class="notice notice-info chosen">
-    <p>
-      <strong>{{ a.volunteerName }}</strong>
-      is the volunteer for this request. The other offers were closed.
-    </p>
-  </div>
-
-  
-<div class="intervention-tracking">
-  <div class="intervention-heading">
-    <h3>Intervention progress</h3>
-    @if (intervention()) {
-      <app-status-badge [value]="intervention()!.status" />
-    }
-  </div>
-
-  @if (interventionLoading()) {
-    <p class="muted">Loading intervention progress...</p>
-  } @else if (interventionError()) {
-    <div class="notice notice-error" role="alert">
-      <p>{{ interventionError() }}</p>
-      <button
-        type="button"
-        class="btn btn-outline btn-sm"
-        (click)="loadIntervention()">
-        Retry
-      </button>
-    </div>
-  } @else if (intervention()) {
-    @let progress = intervention()!;
-
-    <ol class="progress-track"
-        [class.progress-started]="progress.status !== 'PENDING'"
-        [class.progress-completed]="progress.status === 'COMPLETED'">
-
-      <li class="progress-step"
-          [class.is-current]="progress.status === 'PENDING'"
-          [class.is-done]="progress.status !== 'PENDING'">
-        <span class="step-marker"></span>
-        <span class="step-title">Created</span>
-        <span class="step-detail">
-          {{ progress.createdAt | date: 'd MMM y, HH:mm' }}
-        </span>
-      </li>
-
-      <li class="progress-step"
-          [class.is-current]="progress.status === 'IN_PROGRESS'"
-          [class.is-done]="progress.status === 'COMPLETED'">
-        <span class="step-marker"></span>
-        <span class="step-title">Started</span>
-        <span class="step-detail">
-          @if (progress.startedAt) {
-            {{ progress.startedAt | date: 'd MMM y, HH:mm' }}
-          } @else {
-            Not started
+      <section aria-labelledby="offers-title" class="card offers-panel rq-sheet-in">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Responses</span>
+            <h2 id="offers-title">Volunteer offers</h2>
+          </div>
+          @if (offers() !== null) {
+            <span class="offer-pill">{{ sortedOffers().length }} {{ sortedOffers().length === 1 ? 'offer' : 'offers' }}</span>
           }
-        </span>
-      </li>
+        </div>
 
-      <li class="progress-step"
-          [class.is-current]="progress.status === 'COMPLETED'"
-          [class.is-done]="progress.status === 'COMPLETED'">
-        <span class="step-marker"></span>
-        <span class="step-title">Completed</span>
-        <span class="step-detail">
-          @if (progress.completedAt) {
-            {{ progress.completedAt | date: 'd MMM y, HH:mm' }}
-          } @else {
-            Awaiting completion
-          }
-        </span>
-      </li>
-    </ol>
+        @if (accepted(); as a) {
+          <div class="notice notice-info chosen">
+            <p>
+              <strong>{{ a.volunteerName }}</strong>
+              is the volunteer for this request. The other offers were closed.
+            </p>
+          </div>
 
-    @if (progress.status === 'COMPLETED') {
-      <section class="confirm-help">
-        <h3>Confirm help received and rate your volunteer</h3>
-        @if (progress.beneficiaryConfirmed) {
-          <div class="notice notice-info">
-            <strong>Confirmed · {{ progress.rating }}/5</strong>
-            @if (progress.ratingComment) { <p>{{ progress.ratingComment }}</p> }
-            @if (progress.confirmedAt) {
-              <span class="muted">Confirmed {{ progress.confirmedAt | date: 'medium' }}</span>
+          <div class="intervention-tracking rq-fade-in">
+            <div class="intervention-heading">
+              <h3>Intervention progress</h3>
+              @if (intervention()) {
+                <app-status-badge [value]="intervention()!.status" />
+              }
+            </div>
+
+            @if (interventionLoading()) {
+              <p class="muted">Loading intervention progress...</p>
+            } @else if (interventionError()) {
+              <div class="notice notice-error" role="alert">
+                <p>{{ interventionError() }}</p>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  (click)="loadIntervention()">
+                  Retry
+                </button>
+              </div>
+            } @else if (intervention()) {
+              @let progress = intervention()!;
+
+              <ol class="progress-track"
+                  [class.progress-started]="progress.status !== 'PENDING'"
+                  [class.progress-completed]="progress.status === 'COMPLETED'">
+
+                <li class="progress-step"
+                    [class.is-current]="progress.status === 'PENDING'"
+                    [class.is-done]="progress.status !== 'PENDING'">
+                  <span class="step-marker"></span>
+                  <span class="step-title">Created</span>
+                  <span class="step-detail">
+                    {{ progress.createdAt | date: 'd MMM y, HH:mm' }}
+                  </span>
+                </li>
+
+                <li class="progress-step"
+                    [class.is-current]="progress.status === 'IN_PROGRESS'"
+                    [class.is-done]="progress.status === 'COMPLETED'">
+                  <span class="step-marker"></span>
+                  <span class="step-title">Started</span>
+                  <span class="step-detail">
+                    @if (progress.startedAt) {
+                      {{ progress.startedAt | date: 'd MMM y, HH:mm' }}
+                    } @else {
+                      Not started
+                    }
+                  </span>
+                </li>
+
+                <li class="progress-step"
+                    [class.is-current]="progress.status === 'COMPLETED'"
+                    [class.is-done]="progress.status === 'COMPLETED'">
+                  <span class="step-marker"></span>
+                  <span class="step-title">Completed</span>
+                  <span class="step-detail">
+                    @if (progress.completedAt) {
+                      {{ progress.completedAt | date: 'd MMM y, HH:mm' }}
+                    } @else {
+                      Awaiting completion
+                    }
+                  </span>
+                </li>
+              </ol>
+
+              @if (progress.status === 'COMPLETED') {
+                <section class="confirm-help">
+                  <h3>Confirm help received and rate your volunteer</h3>
+                  @if (progress.beneficiaryConfirmed) {
+                    <div class="notice notice-success confirmed-box">
+                      <div>
+                        <strong>Confirmed · {{ progress.rating }}/5</strong>
+                        @if (progress.ratingComment) { <p>{{ progress.ratingComment }}</p> }
+                        @if (progress.confirmedAt) {
+                          <span class="confirmed-time">Confirmed {{ progress.confirmedAt | date: 'medium' }}</span>
+                        }
+                      </div>
+                    </div>
+                  } @else {
+                    <p class="muted">Your rating is saved once with this confirmation.</p>
+                    <div class="rating-form">
+                      <div class="field">
+                        <label for="help-rating">Rating (1–5)</label>
+                        <select id="help-rating" class="input" name="rating"
+                                [(ngModel)]="ratingValue">
+                          <option [ngValue]="5">5 — Excellent</option>
+                          <option [ngValue]="4">4 — Good</option>
+                          <option [ngValue]="3">3 — Okay</option>
+                          <option [ngValue]="2">2 — Poor</option>
+                          <option [ngValue]="1">1 — Very poor</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="help-rating-comment">Comment (optional)</label>
+                        <textarea id="help-rating-comment" class="input" name="ratingComment"
+                                  [(ngModel)]="ratingComment" maxlength="1000" rows="3"></textarea>
+                      </div>
+                      <button type="button" class="btn btn-primary btn-block"
+                              [disabled]="confirmingHelp() || ratingValue < 1 || ratingValue > 5"
+                              (click)="confirmHelp()">
+                        {{ confirmingHelp() ? 'Saving...' : 'Confirm help and submit rating' }}
+                      </button>
+                    </div>
+                  }
+                </section>
+              }
+              @if (session.beneficiaryKey()) {
+                <div class="chat-cta">
+                  <a class="btn btn-primary btn-sm"
+                     [routerLink]="['/conversations', progress.id]"
+                     [queryParams]="{ role: 'beneficiary' }">Message your volunteer</a>
+                </div>
+              }
+            } @else {
+              <p class="muted">
+                No intervention record is available for this accepted offer yet.
+              </p>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="loadIntervention()">
+                Refresh progress
+              </button>
             }
           </div>
-        } @else {
-          <p class="muted">Your rating is saved once with this confirmation.</p>
-          <label for="help-rating">Rating (1–5)</label>
-          <select id="help-rating" class="input" name="rating"
-                  [(ngModel)]="ratingValue">
-            <option [ngValue]="5">5 — Excellent</option>
-            <option [ngValue]="4">4 — Good</option>
-            <option [ngValue]="3">3 — Okay</option>
-            <option [ngValue]="2">2 — Poor</option>
-            <option [ngValue]="1">1 — Very poor</option>
-          </select>
-          <label for="help-rating-comment">Comment (optional)</label>
-          <textarea id="help-rating-comment" class="input" name="ratingComment"
-                    [(ngModel)]="ratingComment" maxlength="1000" rows="3"></textarea>
-          <button type="button" class="btn btn-primary"
-                  [disabled]="confirmingHelp() || ratingValue < 1 || ratingValue > 5"
-                  (click)="confirmHelp()">
-            {{ confirmingHelp() ? 'Saving...' : 'Confirm help and submit rating' }}
-          </button>
-        }
-      </section>
-    }
-    @if (session.beneficiaryKey()) {
-      <a class="btn btn-outline btn-sm"
-         [routerLink]="['/conversations', progress.id]"
-         [queryParams]="{ role: 'beneficiary' }">Message your volunteer</a>
-    }
-  } @else {
-    <p class="muted">
-      No intervention record is available for this accepted offer yet.
-    </p>
-    <button
-      type="button"
-      class="btn btn-outline btn-sm"
-      (click)="loadIntervention()">
-      Refresh progress
-    </button>
-  }
-</div>
-
-}
- @else if (r.status === 'CANCELLED') {
+        } @else if (r.status === 'CANCELLED') {
           <div class="notice"><p>This request was cancelled, so it no longer receives offers.</p></div>
         }
 
@@ -174,7 +193,7 @@
         } @else {
           <ul class="list">
             @for (o of sortedOffers(); track o.id) {
-              <li class="card offer" [class.is-accepted]="o.status === 'ACCEPTED'">
+              <li class="offer rq-item-in" [class.is-accepted]="o.status === 'ACCEPTED'">
                 <span class="avatar" aria-hidden="true">{{ initial(o.volunteerName) }}</span>
                 <div class="who">
                   <strong>{{ o.volunteerName || 'Anonymous volunteer' }}</strong>

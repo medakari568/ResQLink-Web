@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api-error';
 import { todayIso } from '../../core/date-utils';
 import { CATEGORIES, RequestPayload } from '../../core/models';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { RequestApi } from '../../core/request.service';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
@@ -16,13 +17,16 @@ import { CategoryIconComponent } from '../../shared/category-icon.component';
   templateUrl: './request-form.component.html',
   styleUrl: './request-form.component.css'
 })
-export class RequestFormComponent implements OnInit {
+export class RequestFormComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(RequestApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly categories = CATEGORIES;
   readonly minDate = todayIso();
@@ -73,6 +77,30 @@ export class RequestFormComponent implements OnInit {
         this.loading.set(false);
       }
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.from(['.back', '.page-head'], {
+            y: 12,
+            opacity: 0,
+            duration: 0.36,
+            stagger: 0.05,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity'
+          });
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
   }
 
   invalid(name: keyof typeof this.form.controls): boolean {

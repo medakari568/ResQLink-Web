@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
@@ -10,6 +10,7 @@ import {
   UpdateProfilePayload,
   UserProfile
 } from '../../core/models';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { ReportService } from '../../core/report.service';
 import { ToastService } from '../../core/toast.service';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -23,34 +24,45 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
     <div class="container page">
       <div class="page-head">
         <div>
+          <span class="eyebrow">Account settings</span>
           <h1>My profile</h1>
           <p class="muted">Manage your personal details, password, and submitted moderation reports.</p>
         </div>
       </div>
 
       @if (profileError()) {
-        <div class="notice notice-error top-gap" role="alert">
+        <div class="notice notice-error top-gap err-banner" role="alert">
           <p>{{ profileError() }}</p>
           <button type="button" class="btn btn-outline btn-sm" (click)="loadAll()">Retry</button>
         </div>
       }
 
       @if (auth.user(); as u) {
+        <section class="profile-hero rq-sheet-in" aria-label="Account summary">
+          <div class="hero-identity">
+            <span class="hero-avatar" aria-hidden="true">{{ (u.fullName.trim()[0] || '?').toUpperCase() }}</span>
+            <div>
+              <h2>{{ u.fullName }}</h2>
+              <p class="hero-email">{{ u.email }}</p>
+            </div>
+          </div>
+          <div class="badges">
+            <app-status-badge [value]="u.role" />
+            <app-status-badge [value]="u.accountStatus" />
+          </div>
+        </section>
+
         <div class="profile-layout">
-          <section class="card card-pad" aria-labelledby="profile-form-title">
-            <div class="summary-head">
-              <div>
-                <h2 id="profile-form-title">{{ u.fullName }}</h2>
-                <p class="muted email-line">{{ u.email }}</p>
-              </div>
-              <div class="badges">
-                <app-status-badge [value]="u.role" />
-                <app-status-badge [value]="u.accountStatus" />
-              </div>
+          <section class="card card-pad rq-sheet-in" aria-labelledby="profile-form-title">
+            <div class="section-head">
+              <h2 id="profile-form-title">Personal details</h2>
+              <p class="muted">Keep your contact information and community bio up to date.</p>
             </div>
 
             @if (u.role === 'COORDINATOR') {
-              <div class="assoc-panel" [class.is-pending]="u.associationVerificationStatus === 'PENDING'"
+              <div class="assoc-panel"
+                   [class.is-approved]="u.associationVerificationStatus === 'APPROVED'"
+                   [class.is-pending]="u.associationVerificationStatus === 'PENDING'"
                    [class.is-rejected]="u.associationVerificationStatus === 'REJECTED'">
                 <div class="assoc-row">
                   <div>
@@ -138,7 +150,7 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
             </form>
           </section>
 
-          <section class="card card-pad" aria-labelledby="reports-title">
+          <section class="card card-pad rq-sheet-in" aria-labelledby="reports-title">
             <div class="reports-head">
               <div>
                 <h2 id="reports-title">My Submitted Reports</h2>
@@ -162,7 +174,7 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
             } @else {
               <ul class="report-list">
                 @for (rep of reports(); track rep.id) {
-                  <li class="report-item">
+                  <li class="report-item rq-item-in">
                     <div class="report-top">
                       <span class="reason-pill">{{ reasonLabel(rep.reason) }}</span>
                       <app-status-badge [value]="rep.status" />
@@ -195,6 +207,45 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
     </div>
   `,
   styles: [`
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      margin-bottom: 0.35rem;
+    }
+    .err-banner { justify-content: space-between; align-items: center; }
+    .profile-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.5rem;
+      border-radius: var(--radius-card);
+      background: linear-gradient(128deg, #13242e 0%, #165966 64%, #247281 100%);
+      color: #fff;
+      box-shadow: var(--shadow-md);
+    }
+    .hero-identity { display: flex; align-items: center; gap: 1.15rem; }
+    .hero-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--peach-light);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font: 800 1.55rem var(--font-display);
+      flex: none;
+    }
+    .profile-hero h2 { color: #fff; margin-bottom: 0.2rem; font-size: clamp(1.35rem, 2.5vw, 1.75rem); }
+    .hero-email { margin: 0; color: rgba(255, 255, 255, 0.8); font-size: 0.95rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .profile-layout {
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -202,70 +253,78 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
       align-items: start;
     }
     .top-gap { margin-bottom: 1.25rem; }
-    .summary-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 1rem;
-      flex-wrap: wrap;
+    .section-head {
       margin-bottom: 1.25rem;
-      padding-bottom: 1rem;
+      padding-bottom: 0.95rem;
       border-bottom: 1px solid var(--line);
     }
-    .summary-head h2 { margin-bottom: .2rem; }
-    .email-line { margin: 0; }
-    .badges { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .section-head h2 { margin-bottom: 0.25rem; font-size: 1.35rem; }
+    .section-head p { margin: 0; font-size: 0.92rem; }
     .assoc-panel {
-      padding: .9rem 1rem;
-      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      border-radius: 16px;
       border: 1px solid var(--line);
       background: var(--bg);
       margin-bottom: 1.25rem;
     }
-    .assoc-panel.is-pending { background: var(--sun-tint); border-color: #edd08c; }
-    .assoc-panel.is-rejected { background: var(--red-tint); border-color: #f2b9b4; }
-    .assoc-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
-    .label-sm { display: block; font-size: .78rem; color: var(--muted); font-weight: 600; }
-    .assoc-panel .hint { margin: .45rem 0 0; }
+    .assoc-panel.is-approved { background: var(--ok-tint); border-color: #b9dfcf; }
+    .assoc-panel.is-pending { background: var(--sun-tint); border-color: #ecd194; }
+    .assoc-panel.is-rejected { background: var(--red-tint); border-color: #f3c1bc; }
+    .assoc-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .label-sm { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .assoc-panel .hint { margin: 0.45rem 0 0; }
     textarea.input { min-height: 96px; }
     .password-box {
+      background: var(--bg);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 1rem 1.1rem .35rem;
-      margin: 0 0 1.25rem;
+      border-radius: 16px;
+      padding: 1.05rem 1.2rem 0.4rem;
+      margin: 0 0 1.35rem;
     }
-    .password-box legend { padding: 0 .45rem; font-weight: 700; font-size: .95rem; }
+    .password-box legend {
+      padding: 0 0.55rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--ink);
+    }
     .reports-head {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: .75rem;
-      margin-bottom: 1rem;
+      gap: 0.75rem;
+      margin-bottom: 1.15rem;
+      padding-bottom: 0.95rem;
+      border-bottom: 1px solid var(--line);
     }
-    .reports-head h2 { margin-bottom: .25rem; }
-    .reports-head p { margin: 0; font-size: .92rem; }
-    .report-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
+    .reports-head h2 { margin-bottom: 0.25rem; font-size: 1.35rem; }
+    .reports-head p { margin: 0; font-size: 0.92rem; }
+    .report-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.95rem; }
     .report-item {
-      padding: .95rem 1rem;
+      padding: 1rem 1.1rem;
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: 16px;
       background: var(--bg);
       display: grid;
-      gap: .4rem;
+      gap: 0.45rem;
     }
-    .report-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
-    .reason-pill { font-weight: 700; font-size: .92rem; color: var(--ink); }
-    .target-meta, .report-details, .action-line, .admin-note { margin: 0; font-size: .92rem; }
-    .target-meta code { font-size: .82rem; word-break: break-all; }
-    .admin-note { padding: .45rem .65rem; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+    .report-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .reason-pill { font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; color: var(--ink); }
+    .target-meta, .report-details, .action-line, .admin-note { margin: 0; font-size: 0.92rem; }
+    .target-meta code { font-size: 0.82rem; word-break: break-all; background: var(--surface-alt); padding: 0.1rem 0.35rem; border-radius: 6px; }
+    .admin-note { padding: 0.55rem 0.75rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
     @media (max-width: 900px) { .profile-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .profile-hero { padding: 1.35rem 1.25rem; } }
   `]
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
   private readonly reportService = inject(ReportService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly profileError = signal<string | null>(null);
   readonly saveError = signal<string | null>(null);
@@ -290,6 +349,23 @@ export class ProfileComponent implements OnInit {
       this.patchForm(cached);
     }
     this.loadAll();
+  }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.from('.page-head', { y: 14, opacity: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' });
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
   }
 
   loadAll(): void {

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { describeError } from '../../core/api-error';
 import { AdminService } from '../../core/admin.service';
@@ -16,6 +16,7 @@ import {
   UserRole,
   VerificationStatus
 } from '../../core/models';
+import { MotionService, MotionSession } from '../../core/motion.service';
 import { ToastService } from '../../core/toast.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -33,6 +34,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
     <div class="container page">
       <div class="page-head">
         <div>
+          <span class="eyebrow">Platform governance</span>
           <h1>Admin control center</h1>
           <p class="muted">Manage community accounts, verify coordinator associations, and resolve moderation reports.</p>
         </div>
@@ -40,17 +42,44 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
       </div>
 
       <section class="summary-grid" aria-label="Platform overview">
-        <article class="card metric">
-          <span>Loaded users</span>
+        <article class="bento-metric is-ink">
+          <div class="metric-top">
+            <span>Loaded users</span>
+            <span class="icon-disc is-peach" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#13242e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+          </div>
           <strong>{{ users().length }}</strong>
+          <span class="metric-pill">Directory active</span>
         </article>
-        <article class="card metric">
-          <span>Pending associations</span>
+
+        <article class="card bento-metric">
+          <div class="metric-top">
+            <span>Pending associations</span>
+            <span class="icon-disc is-teal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#13242e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" />
+              </svg>
+            </span>
+          </div>
           <strong>{{ pendingAssociationsCount() }}</strong>
+          <span class="metric-sub">{{ pendingAssociationsCount() === 0 ? 'All reviewed' : 'Awaiting verification' }}</span>
         </article>
-        <article class="card metric">
-          <span>Open moderation reports</span>
+
+        <article class="card bento-metric">
+          <div class="metric-top">
+            <span>Open moderation reports</span>
+            <span class="icon-disc is-red" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#13242e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="M12 8v4" /><path d="M12 16h.01" />
+              </svg>
+            </span>
+          </div>
           <strong>{{ openReportsCount() }}</strong>
+          <span class="metric-sub">{{ openReportsCount() === 0 ? 'Queue clear' : 'Needs attention' }}</span>
         </article>
       </section>
 
@@ -82,7 +111,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
       </div>
 
       @if (activeTab() === 'users') {
-        <section class="card card-pad" aria-label="User management">
+        <section class="card card-pad rq-fade-in" aria-label="User management">
           <form class="filter-bar" (ngSubmit)="loadUsers()">
             <div class="filter-field grow">
               <label class="sr-only" for="admin-user-search">Search users</label>
@@ -118,7 +147,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
           </form>
 
           @if (usersError()) {
-            <div class="notice notice-error" role="alert">
+            <div class="notice notice-error err-banner" role="alert">
               <p>{{ usersError() }}</p>
               <button type="button" class="btn btn-outline btn-sm" (click)="loadUsers()">Retry</button>
             </div>
@@ -140,22 +169,25 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
                 </thead>
                 <tbody>
                   @for (u of users(); track u.id) {
-                    <tr>
+                    <tr class="rq-item-in">
                       <td>
-                        <div class="user-cell">
-                          <strong>
-                            {{ u.fullName }}
-                            @if (isSelf(u)) {
-                              <span class="self-tag">(You)</span>
-                            }
-                          </strong>
-                          <span class="muted">{{ u.email }}</span>
+                        <div class="user-row-cell">
+                          <span class="user-disc" aria-hidden="true">{{ (u.fullName.trim()[0] || '?').toUpperCase() }}</span>
+                          <div class="user-cell">
+                            <strong>
+                              {{ u.fullName }}
+                              @if (isSelf(u)) {
+                                <span class="self-tag">(You)</span>
+                              }
+                            </strong>
+                            <span class="muted">{{ u.email }}</span>
+                          </div>
                         </div>
                       </td>
                       <td>
                         <div class="meta-cell">
                           @if (u.location) { <span>{{ u.location }}</span> }
-                          @if (u.associationName) { <span>Assoc: {{ u.associationName }}</span> }
+                          @if (u.associationName) { <span class="assoc-tag">Assoc: {{ u.associationName }}</span> }
                           @if (!u.location && !u.associationName) { <span class="muted">—</span> }
                         </div>
                       </td>
@@ -206,7 +238,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
       }
 
       @if (activeTab() === 'associations') {
-        <section class="stack" aria-label="Association verification">
+        <section class="stack rq-fade-in" aria-label="Association verification">
           <div class="chip-bar">
             @for (opt of assocFilters; track opt.value) {
               <button type="button" class="chip-btn"
@@ -218,7 +250,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
           </div>
 
           @if (assocError()) {
-            <div class="notice notice-error" role="alert">
+            <div class="notice notice-error err-banner" role="alert">
               <p>{{ assocError() }}</p>
               <button type="button" class="btn btn-outline btn-sm" (click)="loadAssociations()">Retry</button>
             </div>
@@ -229,7 +261,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
           } @else {
             <div class="card-list">
               @for (assoc of associations(); track assoc.id) {
-                <article class="card card-pad admin-item">
+                <article class="card card-pad admin-item rq-item-in">
                   <div class="item-head">
                     <div>
                       <h2>{{ assoc.name }}</h2>
@@ -247,7 +279,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
                   </div>
 
                   @if (assoc.description) {
-                    <p>{{ assoc.description }}</p>
+                    <p class="item-desc">{{ assoc.description }}</p>
                   }
 
                   @if (assoc.verificationNote) {
@@ -287,7 +319,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
       }
 
       @if (activeTab() === 'reports') {
-        <section class="stack" aria-label="Moderation reports queue">
+        <section class="stack rq-fade-in" aria-label="Moderation reports queue">
           <div class="chip-bar">
             @for (opt of reportFilters; track opt.value) {
               <button type="button" class="chip-btn"
@@ -299,7 +331,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
           </div>
 
           @if (reportsError()) {
-            <div class="notice notice-error" role="alert">
+            <div class="notice notice-error err-banner" role="alert">
               <p>{{ reportsError() }}</p>
               <button type="button" class="btn btn-outline btn-sm" (click)="loadReports()">Retry</button>
             </div>
@@ -310,7 +342,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
           } @else {
             <div class="card-list">
               @for (rep of reports(); track rep.id) {
-                <article class="card card-pad admin-item">
+                <article class="card card-pad admin-item rq-item-in">
                   <div class="item-head">
                     <div>
                       <div class="row">
@@ -389,105 +421,206 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
       (cancelled)="userToDelete.set(null)" />
   `,
   styles: [`
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      margin-bottom: 0.35rem;
+    }
+    .err-banner { justify-content: space-between; align-items: center; }
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 1.1rem;
+      margin-bottom: 1.65rem;
     }
-    .metric { padding: 1.15rem 1.35rem; display: grid; gap: .35rem; }
-    .metric span { color: var(--muted); font-size: .92rem; }
-    .metric strong { font-size: 1.9rem; line-height: 1.1; }
+    .bento-metric {
+      padding: 1.3rem 1.45rem;
+      border-radius: var(--radius-card);
+      display: grid;
+      gap: 0.55rem;
+    }
+    .bento-metric.is-ink {
+      background: var(--ink);
+      color: #fff;
+      border: 1px solid var(--ink);
+      box-shadow: var(--shadow-md);
+    }
+    .bento-metric.is-ink .metric-top span:first-child { color: rgba(255, 255, 255, 0.78); }
+    .bento-metric.is-ink strong { color: #fff; }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .metric-top span:first-child { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .bento-metric strong {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 3vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--ink);
+    }
+    .metric-pill {
+      display: inline-flex;
+      width: fit-content;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(234, 191, 169, 0.22);
+      color: var(--peach-light);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .metric-sub { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+    .icon-disc {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .icon-disc.is-peach { background: var(--peach-light); }
+    .icon-disc.is-teal { background: var(--teal-tint); }
+    .icon-disc.is-red { background: var(--red-tint); }
     .tab-bar {
-      display: flex;
+      display: inline-flex;
       flex-wrap: wrap;
-      gap: .5rem;
-      margin-bottom: 1.25rem;
-      border-bottom: 1px solid var(--line);
-      padding-bottom: .75rem;
+      gap: 0.35rem;
+      margin-bottom: 1.35rem;
+      padding: 0.35rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
     }
     .tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: .5rem;
-      padding: .6rem 1.1rem;
-      border: 1.5px solid var(--line);
+      gap: 0.5rem;
+      padding: 0.55rem 1.15rem;
+      border: none;
       border-radius: 999px;
-      background: #fff;
-      color: var(--ink);
-      font: 600 .95rem var(--font-body);
+      background: transparent;
+      color: var(--muted);
+      font: 600 0.94rem var(--font-body);
       cursor: pointer;
+      transition: background-color 0.22s var(--ease-editorial), color 0.22s var(--ease-editorial), transform 0.18s var(--ease-editorial);
     }
-    .tab-btn:hover { border-color: var(--teal); background: var(--teal-tint); }
-    .tab-btn.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn:active { transform: scale(0.97); }
+    .tab-btn.active { background: var(--ink); color: #fff; }
     .tab-count {
-      padding: .1rem .5rem;
+      padding: 0.1rem 0.5rem;
       border-radius: 999px;
-      background: var(--sun);
+      background: var(--peach);
       color: var(--ink);
-      font-size: .78rem;
+      font-size: 0.76rem;
       font-weight: 800;
     }
-    .filter-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: 1.25rem; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1.25rem; }
     .filter-field { min-width: 165px; }
     .filter-field.grow { flex: 1 1 240px; }
-    .table-wrap { overflow-x: auto; }
-    .data-table { width: 100%; border-collapse: collapse; min-width: 720px; }
-    .data-table th, .data-table td {
-      padding: .85rem .75rem;
+    .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--line); }
+    .data-table { width: 100%; border-collapse: collapse; min-width: 720px; background: var(--surface); }
+    .data-table thead th {
+      padding: 0.85rem 1rem;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .data-table tbody td {
+      padding: 0.9rem 1rem;
       border-bottom: 1px solid var(--line);
       text-align: left;
       vertical-align: middle;
     }
-    .data-table th { font-size: .84rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-    .user-cell, .meta-cell { display: grid; gap: .15rem; font-size: .92rem; }
-    .self-tag { color: var(--teal); font-size: .82rem; font-weight: 700; }
-    .role-select { min-height: 40px; padding: .4rem .7rem; min-width: 145px; }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr { transition: background-color 0.16s var(--ease-editorial); }
+    .data-table tbody tr:hover { background: var(--bg); }
+    .user-row-cell { display: flex; align-items: center; gap: 0.75rem; }
+    .user-disc {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--teal-tint);
+      color: var(--teal-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font: 700 0.95rem var(--font-display);
+      flex: none;
+    }
+    .user-cell, .meta-cell { display: grid; gap: 0.15rem; font-size: 0.92rem; }
+    .assoc-tag { font-size: 0.84rem; color: var(--teal-dark); font-weight: 600; }
+    .self-tag { color: var(--teal); font-size: 0.82rem; font-weight: 700; }
+    .role-select { min-height: 40px; padding: 0.4rem 0.75rem; min-width: 145px; border-radius: 999px; }
     .action-row { flex-wrap: nowrap; }
-    .chip-bar { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .chip-bar { display: flex; flex-wrap: wrap; gap: 0.45rem; }
     .chip-btn {
-      padding: .45rem .95rem;
+      padding: 0.45rem 1rem;
       border: 1.5px solid var(--line);
       border-radius: 999px;
-      background: #fff;
+      background: var(--surface);
       color: var(--ink);
-      font: 600 .88rem var(--font-body);
+      font: 600 0.88rem var(--font-body);
       cursor: pointer;
+      transition: background-color 0.2s var(--ease-editorial), border-color 0.2s var(--ease-editorial);
     }
+    .chip-btn:hover { border-color: var(--teal); background: var(--teal-tint); color: var(--teal-dark); }
     .chip-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
-    .card-list { display: grid; gap: 1rem; }
-    .admin-item { display: grid; gap: .85rem; }
+    .card-list { display: grid; gap: 1.1rem; }
+    .admin-item { display: grid; gap: 0.95rem; }
+    .admin-item:hover { box-shadow: var(--shadow-md); }
     .item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
-    .item-head h2 { margin-bottom: .25rem; font-size: 1.3rem; }
+    .item-head h2 { margin-bottom: 0.25rem; font-size: 1.3rem; }
     .item-head p { margin: 0; }
-    .verify-controls, .resolve-box { display: grid; gap: .75rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+    .item-desc { margin: 0; }
+    .verify-controls, .resolve-box {
+      display: grid;
+      gap: 0.85rem;
+      padding: 1rem 1.15rem;
+      border-radius: 16px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
     .note-field { margin-bottom: 0; }
     .note-preview {
       margin: 0;
-      padding: .65rem .85rem;
-      border-radius: 10px;
+      padding: 0.7rem 0.95rem;
+      border-radius: 14px;
       background: var(--bg);
       border: 1px solid var(--line);
-      font-size: .92rem;
+      font-size: 0.92rem;
     }
-    .reason-tag { font-weight: 800; color: var(--ink); }
+    .reason-tag { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
     .target-tag {
-      padding: .15rem .55rem;
+      padding: 0.18rem 0.65rem;
       border-radius: 999px;
       background: var(--teal-tint);
       color: var(--teal-dark);
-      font-size: .78rem;
+      font-size: 0.78rem;
       font-weight: 700;
     }
-    .target-line { margin-top: .35rem !important; font-size: .88rem; }
-    .target-line code { font-size: .82rem; word-break: break-all; }
+    .target-line { margin-top: 0.35rem !important; font-size: 0.88rem; }
+    .target-line code { font-size: 0.82rem; word-break: break-all; background: var(--surface-alt); padding: 0.1rem 0.35rem; border-radius: 6px; }
     .report-body { margin: 0; white-space: pre-line; }
+    @media (max-width: 600px) {
+      .tab-bar { border-radius: 20px; width: 100%; }
+    }
   `]
 })
-export class AdminDashboardComponent implements OnInit {
+export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly adminService = inject(AdminService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly motion = inject(MotionService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private motionSession: MotionSession | null = null;
 
   readonly roles = ASSIGNABLE_ROLES;
   readonly activeTab = signal<AdminTab>('users');
@@ -539,6 +672,26 @@ export class AdminDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.refreshAll();
+  }
+
+  ngAfterViewInit(): void {
+    this.motionSession = this.motion.createSession(
+      this.host.nativeElement,
+      ({ gsap, mm }) => {
+        mm.add('(prefers-reduced-motion: no-preference)', () => {
+          const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+          tl.from('.page-head', { y: 14, opacity: 0, duration: 0.36, clearProps: 'transform,opacity' })
+            .from('.bento-metric', { y: 16, opacity: 0, duration: 0.4, stagger: 0.06, clearProps: 'transform,opacity' }, '-=0.22')
+            .from('.tab-bar', { y: 10, opacity: 0, duration: 0.32, clearProps: 'transform,opacity' }, '-=0.2');
+        });
+      },
+      { smoothScroll: false }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.motionSession?.destroy();
+    this.motionSession = null;
   }
 
   refreshAll(): void {

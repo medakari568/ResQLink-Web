@@ -45,6 +45,9 @@ export class StatusBadgeComponent {
       COMPLETED: 'Completed'
     };
 
+    if (this.value === 'PENDING') {
+      return 'Pending';
+    }
     return (REQUEST_STATUS_LABEL as Record<string, string>)[this.value]
       ?? (OFFER_STATUS_LABEL as Record<string, string>)[this.value]
       ?? (interventionLabels as Record<string, string>)[this.value]
