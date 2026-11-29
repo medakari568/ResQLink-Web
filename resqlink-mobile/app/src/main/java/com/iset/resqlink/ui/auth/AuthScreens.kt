@@ -202,7 +202,17 @@ fun ServerDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Uni
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { if (url.startsWith("http")) onSave(url) }) { Text("Save") } },
+        confirmButton = {
+            TextButton(onClick = {
+                val trimmed = url.trim()
+                if (trimmed.isNotEmpty()) {
+                    val normalized = if (trimmed.startsWith("http://", ignoreCase = true) ||
+                        trimmed.startsWith("https://", ignoreCase = true)
+                    ) trimmed else "http://$trimmed"
+                    onSave(normalized)
+                }
+            }) { Text("Save") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
