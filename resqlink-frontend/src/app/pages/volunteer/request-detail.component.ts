@@ -46,15 +46,34 @@ export class VolunteerRequestDetailComponent implements OnInit, AfterViewInit, O
     volunteerName: [this.session.volunteerName(), [Validators.required, Validators.maxLength(100)]]
   });
 
-  /** The offer this device already made on this request, if any. */
+  /** The latest offer this volunteer/device made on this request, prioritizing active/final offers over withdrawn ones. */
   readonly myOffer = computed(() => {
-    const mine = this.session.offers().find(o => o.requestId === this.id);
-    return (mine && this.offers().find(o => o.id === mine.offerId)) ?? null;
+    const mineIds = new Set(
+      this.session.offers()
+        .filter(o => o.requestId === this.id)
+        .map(o => o.offerId)
+    );
+    const user = this.auth.user();
+    const myKey = (user?.id ?? this.session.volunteerKey()).trim();
+    const myName = this.normalize(user?.fullName ?? this.session.volunteerName());
+
+    const matching = this.offers().filter(o =>
+      mineIds.has(o.id)
+      || (!!myKey && o.volunteerKey === myKey)
+      || (this.auth.isAuthenticated() && !!myName && this.normalize(o.volunteerName) === myName)
+    );
+    return matching.find(o => o.status !== 'WITHDRAWN') ?? matching[0] ?? null;
   });
+
+  readonly activeOffersCount = computed(() =>
+    this.offers().filter(o => o.status !== 'WITHDRAWN').length
+  );
 
   readonly nameTaken = computed(() => {
     const typed = this.normalize(this.form.controls.volunteerName.value);
-    return !!typed && this.offers().some(o => this.normalize(o.volunteerName) === typed);
+    return !!typed && this.offers().some(o =>
+      o.status !== 'WITHDRAWN' && this.normalize(o.volunteerName) === typed
+    );
   });
 
   ngOnInit(): void { this.load(); }

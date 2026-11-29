@@ -13,6 +13,7 @@ import {
 } from '../../core/models';
 
 import { MotionService, MotionSession } from '../../core/motion.service';
+import { AuthService } from '../../core/auth.service';
 import { OfferApi } from '../../core/offer.service';
 import { RequestApi } from '../../core/request.service';
 import { InterventionApi } from '../../core/intervention.service';
@@ -49,6 +50,7 @@ interface OfferRow {
   styleUrl: './my-offers.component.css'
 })
 export class MyOffersComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly auth = inject(AuthService);
   private readonly requests = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
@@ -88,8 +90,12 @@ export class MyOffersComponent implements OnInit, AfterViewInit, OnDestroy {
 
   load(): void {
     const stored = this.session.offers();
+    const user = this.auth.user();
+    const volunteerKey = (user?.id ?? this.session.volunteerKey()).trim();
+    const volunteerName = (user?.fullName ?? this.session.volunteerName()).trim();
+    const normalizedName = volunteerName.toLowerCase();
+
     this.partial.set(false);
-    const volunteerName = this.session.volunteerName().trim();
 
     if (volunteerName) {
       this.interventionApi.getRatingSummary(volunteerName).subscribe({
@@ -104,17 +110,101 @@ export class MyOffersComponent implements OnInit, AfterViewInit, OnDestroy {
       this.ratingSummary.set(null);
     }
 
-    if (stored.length === 0) {
+    if (!this.auth.isAuthenticated() && stored.length === 0) {
       this.rows.set([]);
       this.loading.set(false);
       return;
     }
 
     this.loading.set(true);
-
-    const requestIds = [...new Set(stored.map(o => o.requestId))];
     let failed = false;
 
+    const interventions$ = volunteerKey
+      ? this.interventionApi.getByVolunteerKey(volunteerKey).pipe(
+          catchError(() => {
+            failed = true;
+            return of([] as Intervention[]);
+          })
+        )
+      : volunteerName
+        ? this.interventionApi.getByVolunteer(volunteerName).pipe(
+            catchError(() => {
+              failed = true;
+              return of([] as Intervention[]);
+            })
+          )
+        : of([] as Intervention[]);
+
+    if (this.auth.isAuthenticated()) {
+      forkJoin({
+        allRequests: this.requests.getAll().pipe(
+          catchError(() => {
+            failed = true;
+            return of([] as AssistanceRequest[]);
+          })
+        ),
+        interventions: interventions$
+      }).subscribe(({ allRequests, interventions }) => {
+        const reqById = new Map(allRequests.map(r => [r.id, r]));
+        const requestIds = [...new Set([
+          ...allRequests.map(r => r.id),
+          ...stored.map(s => s.requestId),
+          ...interventions.map(iv => iv.requestId)
+        ])];
+
+        if (requestIds.length === 0) {
+          this.rows.set([]);
+          this.partial.set(failed);
+          this.loading.set(false);
+          return;
+        }
+
+        const storedIds = new Set(stored.map(s => s.offerId));
+        const interventionByOfferId = new Map(interventions.map(iv => [iv.offerId, iv]));
+
+        forkJoin(
+          requestIds.map(id =>
+            forkJoin({
+              id: of(id),
+              request: reqById.has(id)
+                ? of(reqById.get(id)!)
+                : this.requests.getById(id).pipe(catchError(() => { failed = true; return of(null); })),
+              offers: this.offerApi.getByRequest(id).pipe(catchError(() => { failed = true; return of([] as VolunteerOffer[]); }))
+            })
+          )
+        ).subscribe(results => {
+          const matchedRows: OfferRow[] = [];
+          const seenOfferIds = new Set<string>();
+
+          for (const res of results) {
+            const mine = res.offers.filter(o =>
+              storedIds.has(o.id)
+              || (!!volunteerKey && o.volunteerKey === volunteerKey)
+              || (!!normalizedName && o.volunteerName.trim().toLowerCase() === normalizedName)
+            );
+            for (const offer of mine) {
+              if (seenOfferIds.has(offer.id)) continue;
+              seenOfferIds.add(offer.id);
+              matchedRows.push({
+                offerId: offer.id,
+                requestId: res.id,
+                request: res.request,
+                offer,
+                intervention: interventionByOfferId.get(offer.id) ?? null
+              });
+            }
+          }
+
+          matchedRows.sort((a, b) => (b.offer?.offeredAt ?? '').localeCompare(a.offer?.offeredAt ?? ''));
+          this.rows.set(matchedRows);
+          this.partial.set(failed);
+          this.loading.set(false);
+        });
+      });
+      return;
+    }
+
+    const requestIds = [...new Set(stored.map(o => o.requestId))];
     const guard = <T>(value: T | null): T | null => {
       if (value === null) {
         failed = true;
@@ -156,31 +246,24 @@ export class MyOffersComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
-      this.interventionApi.getByVolunteer(volunteerName)
-        .pipe(
-          catchError(() => {
-            failed = true;
-            return of([]);
-          })
-        )
-        .subscribe(interventions => {
-          const interventionByOfferId = new Map(
-            interventions.map(intervention => [
-              intervention.offerId,
-              intervention
-            ])
-          );
+      interventions$.subscribe(interventions => {
+        const interventionByOfferId = new Map(
+          interventions.map(intervention => [
+            intervention.offerId,
+            intervention
+          ])
+        );
 
-          this.rows.set(
-            baseRows.map(row => ({
-              ...row,
-              intervention: interventionByOfferId.get(row.offerId) ?? null
-            }))
-          );
+        this.rows.set(
+          baseRows.map(row => ({
+            ...row,
+            intervention: interventionByOfferId.get(row.offerId) ?? null
+          }))
+        );
 
-          this.partial.set(failed);
-          this.loading.set(false);
-        });
+        this.partial.set(failed);
+        this.loading.set(false);
+      });
     });
   }
 

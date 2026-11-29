@@ -97,7 +97,6 @@ export class MyRequestsComponent implements OnInit, AfterViewInit, OnDestroy {
           }
           for (const r of mine) {
             mapById.set(r.id, r);
-            this.session.rememberRequest(r.id);
           }
           const combined = Array.from(mapById.values())
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
