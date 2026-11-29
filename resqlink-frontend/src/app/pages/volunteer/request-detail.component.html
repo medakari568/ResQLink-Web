@@ -33,7 +33,8 @@
       </div>
 
       <aside class="card panel rq-sheet-in" aria-labelledby="offer-title">
-        @if (myOffer(); as mine) {
+        @let mine = myOffer();
+        @if (mine && (mine.status !== 'WITHDRAWN' || r.status !== 'OPEN')) {
           <div class="panel-head">
             <span class="eyebrow">Volunteer response</span>
             <h2 id="offer-title">Your offer</h2>
@@ -45,6 +46,7 @@
                 @case ('PENDING') { The beneficiary will review the offers and choose a volunteer. }
                 @case ('ACCEPTED') { You were chosen for this request. Thank you for helping. }
                 @case ('REJECTED') { Another volunteer was chosen for this request. }
+                @case ('WITHDRAWN') { You withdrew your previous offer on this request. }
               }
             </p>
           </div>
@@ -63,10 +65,15 @@
             <span class="eyebrow">Respond to request</span>
             <h2 id="offer-title">Offer your help</h2>
           </div>
+          @if (mine?.status === 'WITHDRAWN') {
+            <div class="notice notice-info" style="margin-bottom: 1rem;">
+              <p>You withdrew a previous offer on this request. You can submit a new offer below.</p>
+            </div>
+          }
           <p class="offer-count">
             <span class="count-dot" aria-hidden="true"></span>
-            {{ offers().length === 0 ? 'No volunteer has offered yet. You could be the first.'
-              : offers().length === 1 ? '1 volunteer has offered so far.' : offers().length + ' volunteers have offered so far.' }}
+            {{ activeOffersCount() === 0 ? 'No volunteer has offered yet. You could be the first.'
+              : activeOffersCount() === 1 ? '1 volunteer has offered so far.' : activeOffersCount() + ' volunteers have offered so far.' }}
           </p>
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <div class="field">
@@ -78,7 +85,7 @@
             </div>
             <button type="submit" class="btn btn-primary btn-block" [disabled]="sending()">
               @if (sending()) { <span class="spinner"></span> }
-              Offer help
+              {{ mine?.status === 'WITHDRAWN' ? 'Offer help again' : 'Offer help' }}
             </button>
           </form>
         }

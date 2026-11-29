@@ -12,6 +12,7 @@ import com.iset.auth.dto.ForgotPasswordRequest;
 import com.iset.auth.dto.ForgotPasswordResponse;
 import com.iset.auth.dto.LoginRequest;
 import com.iset.auth.dto.MessageResponse;
+import com.iset.auth.dto.RefreshTokenRequest;
 import com.iset.auth.dto.RegisterRequest;
 import com.iset.auth.dto.ResetPasswordRequest;
 import com.iset.auth.service.AuthService;
@@ -36,6 +37,17 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok(authService.refresh(request));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/forgot-password")

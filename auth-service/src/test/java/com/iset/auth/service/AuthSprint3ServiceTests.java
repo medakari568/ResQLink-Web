@@ -34,6 +34,7 @@ import com.iset.auth.dto.CreateReportRequest;
 import com.iset.auth.dto.ForgotPasswordRequest;
 import com.iset.auth.dto.LoginRequest;
 import com.iset.auth.dto.ModerationReportDto;
+import com.iset.auth.dto.RefreshTokenRequest;
 import com.iset.auth.dto.RegisterRequest;
 import com.iset.auth.dto.ResetPasswordRequest;
 import com.iset.auth.dto.ResolveReportRequest;
@@ -42,6 +43,7 @@ import com.iset.auth.dto.VerifyAssociationRequest;
 import com.iset.auth.entity.Association;
 import com.iset.auth.entity.ModerationReport;
 import com.iset.auth.entity.PasswordResetToken;
+import com.iset.auth.entity.RefreshToken;
 import com.iset.auth.entity.User;
 import com.iset.auth.enums.AccountStatus;
 import com.iset.auth.enums.ModerationAction;
@@ -53,6 +55,7 @@ import com.iset.auth.enums.VerificationStatus;
 import com.iset.auth.repository.AssociationRepository;
 import com.iset.auth.repository.ModerationReportRepository;
 import com.iset.auth.repository.PasswordResetTokenRepository;
+import com.iset.auth.repository.RefreshTokenRepository;
 import com.iset.auth.repository.UserRepository;
 import com.iset.auth.security.AuthenticatedUser;
 import com.iset.auth.security.JwtService;
@@ -69,6 +72,8 @@ class AuthSprint3ServiceTests {
         UserRepository users = mock(UserRepository.class);
         AssociationRepository associations = mock(AssociationRepository.class);
         PasswordResetTokenRepository tokens = mock(PasswordResetTokenRepository.class);
+        RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
+        when(refreshTokens.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
 
         UUID associationId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -95,11 +100,13 @@ class AuthSprint3ServiceTests {
         request.setAssociationName("Croissant Rouge Local");
         request.setRegistrationNumber("TN-2026-01");
 
-        AuthService service = new AuthService(users, associations, tokens, passwordEncoder, jwtService);
+        AuthService service = new AuthService(users, associations, tokens, refreshTokens, passwordEncoder, jwtService);
         AuthResponse response = service.register(request);
 
         assertEquals("Bearer", response.tokenType());
         assertEquals(86400L, response.expiresInSeconds());
+        assertNotNull(response.refreshToken());
+        assertEquals(604800L, response.refreshExpiresInSeconds());
         assertEquals("coord@test.tn", response.user().email());
         assertEquals(VerificationStatus.PENDING, response.user().associationVerificationStatus());
         assertEquals(associationId, response.user().associationId());
@@ -159,7 +166,9 @@ class AuthSprint3ServiceTests {
         UserRepository users = mock(UserRepository.class);
         AssociationRepository associations = mock(AssociationRepository.class);
         PasswordResetTokenRepository tokens = mock(PasswordResetTokenRepository.class);
-        AuthService service = new AuthService(users, associations, tokens, passwordEncoder, jwtService);
+        RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
+        when(refreshTokens.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
+        AuthService service = new AuthService(users, associations, tokens, refreshTokens, passwordEncoder, jwtService);
 
         User activeUser = buildUser(UserRole.VOLUNTEER, AccountStatus.ACTIVE);
         when(users.findByEmail("user@test.tn")).thenReturn(Optional.of(activeUser));
@@ -176,6 +185,8 @@ class AuthSprint3ServiceTests {
         validLogin.setPassword("Password123!");
         AuthResponse ok = service.login(validLogin);
         assertEquals(activeUser.getId(), ok.user().id());
+        assertNotNull(ok.refreshToken());
+        assertEquals(604800L, ok.refreshExpiresInSeconds());
 
         activeUser.setAccountStatus(AccountStatus.SUSPENDED);
         ResponseStatusException suspended = assertThrows(
@@ -186,6 +197,78 @@ class AuthSprint3ServiceTests {
         ResponseStatusException deleted = assertThrows(
                 ResponseStatusException.class, () -> service.login(validLogin));
         assertEquals(403, deleted.getStatusCode().value());
+    }
+
+    @Test
+    void refreshRotatesValidTokenRejectsInvalidRevokedExpiredAndInactiveAndLogoutRevokes() {
+        UserRepository users = mock(UserRepository.class);
+        AssociationRepository associations = mock(AssociationRepository.class);
+        PasswordResetTokenRepository tokens = mock(PasswordResetTokenRepository.class);
+        RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
+        when(refreshTokens.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
+        AuthService service = new AuthService(users, associations, tokens, refreshTokens, passwordEncoder, jwtService);
+
+        User activeUser = buildUser(UserRole.BENEFICIARY, AccountStatus.ACTIVE);
+        RefreshToken valid = new RefreshToken();
+        valid.setId(UUID.randomUUID());
+        valid.setToken("valid-rt");
+        valid.setUser(activeUser);
+        valid.setExpiresAt(LocalDateTime.now().plusDays(7));
+        valid.setRevoked(false);
+
+        when(refreshTokens.findByToken("valid-rt")).thenReturn(Optional.of(valid));
+        when(refreshTokens.findByToken("missing-rt")).thenReturn(Optional.empty());
+
+        AuthResponse refreshed = service.refresh(new RefreshTokenRequest("valid-rt"));
+        assertTrue(valid.isRevoked());
+        assertNotNull(refreshed.token());
+        assertNotNull(refreshed.refreshToken());
+        assertEquals(604800L, refreshed.refreshExpiresInSeconds());
+
+        // Reusing rotated (now revoked) token returns 401
+        ResponseStatusException revokedErr = assertThrows(
+                ResponseStatusException.class, () -> service.refresh(new RefreshTokenRequest("valid-rt")));
+        assertEquals(401, revokedErr.getStatusCode().value());
+
+        // Missing token returns 401
+        ResponseStatusException missingErr = assertThrows(
+                ResponseStatusException.class, () -> service.refresh(new RefreshTokenRequest("missing-rt")));
+        assertEquals(401, missingErr.getStatusCode().value());
+
+        // Expired token returns 401
+        RefreshToken expired = new RefreshToken();
+        expired.setToken("expired-rt");
+        expired.setUser(activeUser);
+        expired.setExpiresAt(LocalDateTime.now().minusMinutes(1));
+        expired.setRevoked(false);
+        when(refreshTokens.findByToken("expired-rt")).thenReturn(Optional.of(expired));
+        ResponseStatusException expiredErr = assertThrows(
+                ResponseStatusException.class, () -> service.refresh(new RefreshTokenRequest("expired-rt")));
+        assertEquals(401, expiredErr.getStatusCode().value());
+
+        // Suspended user returns 403
+        User suspendedUser = buildUser(UserRole.VOLUNTEER, AccountStatus.SUSPENDED);
+        RefreshToken suspendedToken = new RefreshToken();
+        suspendedToken.setToken("suspended-rt");
+        suspendedToken.setUser(suspendedUser);
+        suspendedToken.setExpiresAt(LocalDateTime.now().plusDays(1));
+        suspendedToken.setRevoked(false);
+        when(refreshTokens.findByToken("suspended-rt")).thenReturn(Optional.of(suspendedToken));
+        ResponseStatusException forbiddenErr = assertThrows(
+                ResponseStatusException.class, () -> service.refresh(new RefreshTokenRequest("suspended-rt")));
+        assertEquals(403, forbiddenErr.getStatusCode().value());
+
+        // Logout revokes token best-effort and ignores unknown tokens
+        RefreshToken activeRt = new RefreshToken();
+        activeRt.setToken("logout-rt");
+        activeRt.setUser(activeUser);
+        activeRt.setExpiresAt(LocalDateTime.now().plusDays(7));
+        activeRt.setRevoked(false);
+        when(refreshTokens.findByToken("logout-rt")).thenReturn(Optional.of(activeRt));
+
+        service.logout(new RefreshTokenRequest("logout-rt"));
+        assertTrue(activeRt.isRevoked());
+        service.logout(new RefreshTokenRequest("missing-rt"));
     }
 
     @Test

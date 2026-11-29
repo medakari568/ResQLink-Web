@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,26 +16,32 @@ import com.iset.auth.dto.ForgotPasswordRequest;
 import com.iset.auth.dto.ForgotPasswordResponse;
 import com.iset.auth.dto.LoginRequest;
 import com.iset.auth.dto.MessageResponse;
+import com.iset.auth.dto.RefreshTokenRequest;
 import com.iset.auth.dto.RegisterRequest;
 import com.iset.auth.dto.ResetPasswordRequest;
 import com.iset.auth.dto.UserProfileDto;
 import com.iset.auth.entity.Association;
 import com.iset.auth.entity.PasswordResetToken;
+import com.iset.auth.entity.RefreshToken;
 import com.iset.auth.entity.User;
 import com.iset.auth.enums.AccountStatus;
 import com.iset.auth.enums.UserRole;
 import com.iset.auth.enums.VerificationStatus;
 import com.iset.auth.repository.AssociationRepository;
 import com.iset.auth.repository.PasswordResetTokenRepository;
+import com.iset.auth.repository.RefreshTokenRepository;
 import com.iset.auth.repository.UserRepository;
 import com.iset.auth.security.JwtService;
 
 @Service
 public class AuthService {
 
+    private static final long REFRESH_EXPIRATION_SECONDS = 604800L;
+
     private final UserRepository userRepository;
     private final AssociationRepository associationRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
@@ -44,9 +51,21 @@ public class AuthService {
             PasswordResetTokenRepository resetTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService) {
+        this(userRepository, associationRepository, resetTokenRepository, null, passwordEncoder, jwtService);
+    }
+
+    @Autowired
+    public AuthService(
+            UserRepository userRepository,
+            AssociationRepository associationRepository,
+            PasswordResetTokenRepository resetTokenRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
         this.userRepository = userRepository;
         this.associationRepository = associationRepository;
         this.resetTokenRepository = resetTokenRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
@@ -96,7 +115,7 @@ public class AuthService {
         return buildAuthResponse(saved);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = normalizeEmail(request.getEmail());
         User user = userRepository.findByEmail(normalizedEmail)
@@ -118,6 +137,58 @@ public class AuthService {
         }
 
         return buildAuthResponse(user);
+    }
+
+    @Transactional
+    public AuthResponse refresh(RefreshTokenRequest request) {
+        if (refreshTokenRepository == null) {
+            throw new IllegalStateException("RefreshTokenRepository is not configured");
+        }
+        String rawToken = request == null ? null : trimToNull(request.getRefreshToken());
+        if (rawToken == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+        }
+
+        RefreshToken stored = refreshTokenRepository.findByToken(rawToken)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+
+        if (stored.isRevoked()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Refresh token has been revoked");
+        }
+        if (stored.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Refresh token has expired");
+        }
+
+        User user = stored.getUser();
+        if (user == null || user.getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Your account is not active");
+        }
+
+        stored.setRevoked(true);
+        refreshTokenRepository.save(stored);
+
+        return buildAuthResponse(user);
+    }
+
+    @Transactional
+    public void logout(RefreshTokenRequest request) {
+        if (refreshTokenRepository == null || request == null) {
+            return;
+        }
+        String rawToken = trimToNull(request.getRefreshToken());
+        if (rawToken == null) {
+            return;
+        }
+        refreshTokenRepository.findByToken(rawToken).ifPresent(stored -> {
+            if (!stored.isRevoked()) {
+                stored.setRevoked(true);
+                refreshTokenRepository.save(stored);
+            }
+        });
     }
 
     @Transactional
@@ -178,11 +249,25 @@ public class AuthService {
 
     private AuthResponse buildAuthResponse(User user) {
         String token = jwtService.generateToken(user);
+        String refreshTokenValue = null;
+        Long refreshExpiresInSeconds = null;
+        if (refreshTokenRepository != null) {
+            RefreshToken refreshToken = new RefreshToken();
+            refreshToken.setToken(UUID.randomUUID().toString());
+            refreshToken.setUser(user);
+            refreshToken.setExpiresAt(LocalDateTime.now().plusSeconds(REFRESH_EXPIRATION_SECONDS));
+            refreshToken.setRevoked(false);
+            RefreshToken saved = refreshTokenRepository.save(refreshToken);
+            refreshTokenValue = saved.getToken();
+            refreshExpiresInSeconds = REFRESH_EXPIRATION_SECONDS;
+        }
         return new AuthResponse(
                 token,
                 "Bearer",
                 jwtService.getExpirationSeconds(),
-                UserProfileDto.from(user));
+                UserProfileDto.from(user),
+                refreshTokenValue,
+                refreshExpiresInSeconds);
     }
 
     private String normalizeEmail(String email) {
