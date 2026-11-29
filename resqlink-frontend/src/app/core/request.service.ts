@@ -33,6 +33,10 @@ export class RequestApi {
     return this.http.get<AssistanceRequest[]>(this.base);
   }
 
+  getMine(): Observable<AssistanceRequest[]> {
+    return this.http.get<AssistanceRequest[]>(`${this.base}/mine`);
+  }
+
   getByAssociation(associationId: string): Observable<AssistanceRequest[]> {
     return this.http.get<AssistanceRequest[]>(
       `${this.base}/association/${associationId}`

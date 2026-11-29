@@ -35,7 +35,7 @@ const REASON_OPTIONS: { value: ReportReason; label: string }[] = [
   imports: [ReactiveFormsModule],
   template: `
     @if (open) {
-      <div class="backdrop rq-fade-in" (click)="close()">
+      <div class="backdrop" (click)="close()">
         <div class="dialog rq-sheet-in" role="dialog" aria-modal="true"
              aria-labelledby="report-modal-title"
              (click)="$event.stopPropagation()">

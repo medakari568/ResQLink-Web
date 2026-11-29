@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { describeError } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
 import { AssistanceRequest } from '../../core/models';
 import { MotionService, MotionSession } from '../../core/motion.service';
 import { OfferApi } from '../../core/offer.service';
@@ -22,6 +23,7 @@ import { RequestCardComponent } from '../../shared/request-card.component';
   styleUrl: './my-requests.component.css'
 })
 export class MyRequestsComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly auth = inject(AuthService);
   private readonly requests = inject(RequestApi);
   private readonly offers = inject(OfferApi);
   private readonly session = inject(SessionService);
@@ -75,11 +77,42 @@ export class MyRequestsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loading.set(true);
     this.error.set(null);
     const ids = this.session.requestIds();
-    if (ids.length === 0) {
+    const isSignedIn = !!this.auth.user();
+
+    if (!isSignedIn && ids.length === 0) {
       this.items.set([]);
       this.loading.set(false);
       return;
     }
+
+    if (isSignedIn) {
+      forkJoin({
+        mine: this.requests.getMine(),
+        all: ids.length > 0 ? this.requests.getAll().pipe(catchError(() => of([] as AssistanceRequest[]))) : of([] as AssistanceRequest[])
+      }).subscribe({
+        next: ({ mine, all }) => {
+          const mapById = new Map<string, AssistanceRequest>();
+          for (const r of all) {
+            if (ids.includes(r.id)) mapById.set(r.id, r);
+          }
+          for (const r of mine) {
+            mapById.set(r.id, r);
+            this.session.rememberRequest(r.id);
+          }
+          const combined = Array.from(mapById.values())
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          this.items.set(combined);
+          this.loading.set(false);
+          this.loadOfferCounts(combined);
+        },
+        error: err => {
+          this.error.set(describeError(err, 'request'));
+          this.loading.set(false);
+        }
+      });
+      return;
+    }
+
     this.requests.getAll().subscribe({
       next: all => {
         const mine = all

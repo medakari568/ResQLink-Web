@@ -70,6 +70,8 @@ public class SecurityConfig {
                             .hasAnyRole("INTERNAL_SERVICE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/requests/association/**")
                             .hasAnyRole("INTERNAL_SERVICE", "ADMIN", "COORDINATOR")
+                        .requestMatchers(HttpMethod.GET, "/api/requests/mine")
+                            .authenticated()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/requests",
                                 "/api/requests/available",

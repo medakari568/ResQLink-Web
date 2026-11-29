@@ -94,8 +94,8 @@ export function categoryMeta(value: RequestCategory): CategoryMeta {
 }
 
 export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
-  OPEN: 'Pending',
-  ASSIGNED: 'Pending',
+  OPEN: 'Open',
+  ASSIGNED: 'Assigned',
   IN_PROGRESS: 'In progress',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled'

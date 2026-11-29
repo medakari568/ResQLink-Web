@@ -138,6 +138,20 @@ public class AssistanceRequestService {
     }
 
     @Transactional(readOnly = true)
+    public List<AssistanceRequest> getMyRequests(AuthenticatedUser caller) {
+        if (caller == null || caller.userId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        if (caller.isCoordinator() && caller.associationId() != null) {
+            return requestRepository.findByAssociationIdAndDeletedFalse(
+                    caller.associationId());
+        }
+        return requestRepository.findByBeneficiaryKeyAndDeletedFalse(
+                caller.userId().toString());
+    }
+
+    @Transactional(readOnly = true)
     public List<AssistanceRequest> getRequestsByAssociation(UUID associationId) {
         if (associationId == null) {
             throw new ResponseStatusException(

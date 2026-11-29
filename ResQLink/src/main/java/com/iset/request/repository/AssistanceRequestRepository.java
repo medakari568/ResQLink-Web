@@ -23,6 +23,7 @@ public interface AssistanceRequestRepository
 
 	List<AssistanceRequest> findByStatus(RequestStatus status);
 	List<AssistanceRequest> findAllByDeletedFalse();
+	List<AssistanceRequest> findByBeneficiaryKeyAndDeletedFalse(String beneficiaryKey);
 	List<AssistanceRequest> findByAssociationIdAndDeletedFalse(UUID associationId);
 	List<AssistanceRequest> findByStatusAndDeletedFalse(RequestStatus status);
 	List<AssistanceRequest> findByStatusAndCategory(

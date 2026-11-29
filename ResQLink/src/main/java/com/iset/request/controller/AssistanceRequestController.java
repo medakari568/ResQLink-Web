@@ -96,6 +96,12 @@ public class AssistanceRequestController {
         return ResponseEntity.ok(requestService.getAllRequests());
     }
 
+    @GetMapping("/mine")
+    public ResponseEntity<List<AssistanceRequest>> getMyRequests(
+            @AuthenticationPrincipal AuthenticatedUser caller) {
+        return ResponseEntity.ok(requestService.getMyRequests(caller));
+    }
+
     @GetMapping("/association/{associationId}")
     public ResponseEntity<List<AssistanceRequest>> getRequestsByAssociation(
             @PathVariable UUID associationId,

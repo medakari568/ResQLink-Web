@@ -80,6 +80,14 @@ interface HistoryRow {
               </dl>
 
               <div class="foot">
+                @if (row.intervention.beneficiaryConfirmed && row.intervention.rating !== null) {
+                  <div class="rating-summary">
+                    <span class="rating-pill">Beneficiary rating: {{ row.intervention.rating }}/5</span>
+                    @if (row.intervention.ratingComment) {
+                      <span class="muted rating-quote">“{{ row.intervention.ratingComment }}”</span>
+                    }
+                  </div>
+                }
                 <a class="btn btn-outline btn-sm"
                    [routerLink]="['/conversations', row.intervention.id]"
                    [queryParams]="{ role: 'volunteer' }">Open conversation</a>
@@ -161,10 +169,31 @@ interface HistoryRow {
     .foot {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.75rem;
+      gap: 0.75rem 1rem;
       align-items: center;
+      justify-content: space-between;
       padding-top: 0.85rem;
       border-top: 1px solid var(--line);
+    }
+    .rating-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .rating-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+      background: var(--sun-tint);
+      color: #7a4e00;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .rating-quote {
+      font-size: 0.9rem;
+      font-style: italic;
     }
     .retry { margin-left: auto; }
     .s1 { height: 26px; width: 45%; margin-bottom: 0.9rem; }

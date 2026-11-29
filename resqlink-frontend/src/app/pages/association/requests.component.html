@@ -17,7 +17,14 @@
           </svg>
           Statistics
         </a>
-        <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+        @if (isPendingVerification()) {
+          <button type="button" class="btn btn-primary" disabled
+                  title="Requires administrator verification first">
+            Create request
+          </button>
+        } @else {
+          <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+        }
       </div>
     }
   </div>
@@ -63,8 +70,15 @@
   } @else if (rows().length === 0) {
     <app-empty-state
       title="No association requests yet"
-      text="Create a help request to coordinate volunteers for your association.">
-      <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+      [text]="isPendingVerification() ? 'Your association is awaiting administrator approval before publishing requests.' : 'Create a help request to coordinate volunteers for your association.'">
+      @if (isPendingVerification()) {
+        <button type="button" class="btn btn-primary" disabled
+                title="Requires administrator verification first">
+          Create request
+        </button>
+      } @else {
+        <a routerLink="/association/requests/new" class="btn btn-primary">Create request</a>
+      }
     </app-empty-state>
   } @else {
     <div class="toolbar rq-fade-in">

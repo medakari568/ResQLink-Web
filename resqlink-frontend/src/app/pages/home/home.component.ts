@@ -80,12 +80,12 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       root,
       ({ gsap, ScrollTrigger, mm }) => {
         mm.add('(prefers-reduced-motion: no-preference)', () => {
-          // 1. Hero Entrance
+          // 1. Hero Entrance (fast settle so CTAs are crisp immediately)
           const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
           heroTl
-            .from('.js-hero-stagger', { y: 28, opacity: 0, duration: 0.72, stagger: 0.09 })
-            .from('.js-hero-art', { y: 34, opacity: 0, scale: 0.96, duration: 0.85 }, '-=0.55')
-            .from(['.js-float-plane', '.js-float-chip'], { y: 18, opacity: 0, duration: 0.6, stagger: 0.12 }, '-=0.45');
+            .from('.js-hero-stagger', { y: 16, opacity: 0, duration: 0.36, stagger: 0.04, clearProps: 'transform,opacity' })
+            .from('.js-hero-art', { y: 18, opacity: 0, scale: 0.97, duration: 0.45, clearProps: 'transform,opacity' }, '-=0.28')
+            .from(['.js-float-plane', '.js-float-chip'], { y: 12, opacity: 0, duration: 0.36, stagger: 0.06, clearProps: 'transform,opacity' }, '-=0.25');
 
           gsap.to('.js-float-plane', { y: -10, rotation: 4, duration: 2.6, repeat: -1, yoyo: true, ease: 'sine.inOut' });
           gsap.to('.js-float-chip', { y: -6, duration: 3.1, repeat: -1, yoyo: true, ease: 'sine.inOut' });
@@ -99,13 +99,16 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           });
 
           // 3. Stepped Story Cards + Scrubbed Dashed SVG Path & Paper Plane
-          gsap.from('.js-step-item', {
-            y: 30,
-            opacity: 0,
-            duration: 0.68,
-            stagger: 0.15,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: '.js-stepped-wrap', start: 'top 80%', once: true }
+          root.querySelectorAll('.js-step-item').forEach((item: Element, idx: number) => {
+            gsap.from(item, {
+              y: 18,
+              opacity: 0,
+              duration: 0.42,
+              delay: idx * 0.06,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: { trigger: item, start: 'top 98%', once: true }
+            });
           });
 
           const trailMask = root.querySelector('.js-trail-mask') as SVGPathElement | null;

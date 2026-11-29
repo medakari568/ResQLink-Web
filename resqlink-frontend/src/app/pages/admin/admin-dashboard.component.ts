@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { describeError } from '../../core/api-error';
 import { AdminService } from '../../core/admin.service';
@@ -52,7 +52,7 @@ const ASSIGNABLE_ROLES: UserRole[] = ['BENEFICIARY', 'VOLUNTEER', 'COORDINATOR',
               </svg>
             </span>
           </div>
-          <strong>{{ users().length }}</strong>
+          <strong>{{ totalUsersCount() }}</strong>
           <span class="metric-pill">Directory active</span>
         </article>
 
@@ -663,12 +663,9 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
     { value: 'DISMISSED', label: 'Dismissed' }
   ];
 
-  readonly pendingAssociationsCount = computed(
-    () => this.associations().filter(a => a.verificationStatus === 'PENDING').length
-  );
-  readonly openReportsCount = computed(
-    () => this.reports().filter(r => r.status === 'OPEN' || r.status === 'UNDER_REVIEW').length
-  );
+  readonly totalUsersCount = signal(0);
+  readonly pendingAssociationsCount = signal(0);
+  readonly openReportsCount = signal(0);
 
   ngOnInit(): void {
     this.refreshAll();
@@ -698,6 +695,24 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
     this.loadUsers();
     this.loadAssociations();
     this.loadReports();
+    this.loadGlobalSummaryCounts();
+  }
+
+  private loadGlobalSummaryCounts(): void {
+    this.adminService.getUsers({}).subscribe({
+      next: list => this.totalUsersCount.set(list.length),
+      error: () => {}
+    });
+    this.adminService.getAssociations('PENDING').subscribe({
+      next: list => this.pendingAssociationsCount.set(list.length),
+      error: () => {}
+    });
+    this.adminService.getReports('ALL').subscribe({
+      next: list => this.openReportsCount.set(
+        list.filter(r => r.status === 'OPEN' || r.status === 'UNDER_REVIEW').length
+      ),
+      error: () => {}
+    });
   }
 
   selectTab(tab: AdminTab): void {
@@ -718,6 +733,9 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
     }).subscribe({
       next: list => {
         this.users.set(list);
+        if (!this.userRoleFilter && !this.userStatusFilter && !this.userSearch.trim()) {
+          this.totalUsersCount.set(list.length);
+        }
         this.usersLoading.set(false);
       },
       error: err => {
@@ -774,6 +792,7 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
         this.userToDelete.set(null);
         this.toast.success(`${user.fullName} marked as deleted.`);
         this.loadUsers();
+        this.loadGlobalSummaryCounts();
       },
       error: err => {
         this.busyUserId.set(null);
@@ -820,6 +839,7 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
         this.assocNotes[assoc.id] = '';
         this.toast.success(`${updated.name} ${decision === 'APPROVED' ? 'approved' : 'rejected'}.`);
         this.loadAssociations();
+        this.loadGlobalSummaryCounts();
       },
       error: err => {
         this.busyAssocId.set(null);
@@ -874,6 +894,7 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit, OnDestroy
             : `Moderation action applied (${this.actionLabel(action)}).`
         );
         this.loadReports();
+        this.loadGlobalSummaryCounts();
         if (action === 'USER_SUSPENDED') {
           this.loadUsers();
         }

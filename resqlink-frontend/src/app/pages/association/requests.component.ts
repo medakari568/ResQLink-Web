@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { describeError } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
 import {
   AssistanceRequest,
   Intervention,
@@ -42,6 +43,7 @@ type RequestFilter = 'ALL' | 'OPEN' | 'ACTIVE' | 'COMPLETED';
   styleUrl: './requests.component.css'
 })
 export class AssociationRequestsComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly auth = inject(AuthService);
   private readonly requestApi = inject(RequestApi);
   private readonly offerApi = inject(OfferApi);
   private readonly interventionApi = inject(InterventionApi);
@@ -50,6 +52,11 @@ export class AssociationRequestsComponent implements OnInit, AfterViewInit, OnDe
   private readonly motion = inject(MotionService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private motionSession: MotionSession | null = null;
+
+  readonly isPendingVerification = computed(() =>
+    this.auth.user()?.role === 'COORDINATOR'
+    && this.auth.user()?.associationVerificationStatus !== 'APPROVED'
+  );
 
   readonly associationId = this.session.getOrCreateAssociationId();
   readonly associationName = signal(this.session.associationName());
