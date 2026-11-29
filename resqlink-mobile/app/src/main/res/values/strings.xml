@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ResQLink</string>
+    <string name="notif_channel_name">ResQLink updates</string>
+    <string name="notif_channel_desc">New offers, status changes and messages</string>
+</resources>
