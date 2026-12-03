@@ -109,4 +109,4 @@ Sur la branche `feat/sprint-3-auth-admin-moderation`, ces comptes sont créés a
 
 ## Équipe
 
-Projet réalisé par Mahdi Ghazouani et son équipe ([dépôt d'origine](https://github.com/MahdiGhazouani/ResQLink)).
+Projet réalisé par Mohamed Barkallah et son équipe.
